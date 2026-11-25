@@ -1,0 +1,7 @@
+.codeatlas/
+.claude/settings.local.json
+__pycache__/
+.venv/
+data/raw/
+mlruns/
+*.h5ad
