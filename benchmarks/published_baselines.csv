@@ -1,0 +1,26 @@
+engine,task,dataset,method,metric,value,higher_is_better,source_url,note
+P5,CYP2D6 star-allele calling,GeT-RM 2026,PharmCAT (StellarPGx),accuracy,87.4,true,https://pmc.ncbi.nlm.nih.gov/articles/PMC13339515/,2026 GeT-RM benchmark
+P5,CYP2D6 star-allele calling,GeT-RM 2026,Aldy,accuracy,88.5,true,https://pmc.ncbi.nlm.nih.gov/articles/PMC13339515/,2026 GeT-RM benchmark
+P5,CYP2D6 star-allele calling,GeT-RM 2026,PyPGx,accuracy,88.5,true,https://pmc.ncbi.nlm.nih.gov/articles/PMC13339515/,2026 GeT-RM benchmark
+P5,CYP2D6 star-allele calling,144-sample set,Cyrius,accuracy,96.5,true,https://www.biorxiv.org/content/10.1101/2020.05.05.077966v1.full.pdf,Cyrius authors paper; different sample set
+P5,CYP2D6 star-allele calling,144-sample set,Aldy,accuracy,86.6,true,https://www.biorxiv.org/content/10.1101/2020.05.05.077966v1.full.pdf,Cyrius authors paper; different sample set
+P5,CYP2D6 star-allele calling,144-sample set,Stargazer,accuracy,83.8,true,https://www.biorxiv.org/content/10.1101/2020.05.05.077966v1.full.pdf,Cyrius authors paper; different sample set
+P5,ADE relation extraction,ADE-Corpus V2,KnowCoder-X,F1,84.45,true,https://www.sota2.com/research/sota/relation-extraction-on-ade-corpus,leaderboard top; split unclear
+P6,HCC survival,TCGA-LIHC,UNI2 + CLAM,C-index,0.7744,true,https://doi.org/10.3390/cancers18101534,pathology-only
+P6,HCC survival,TEMPO-HCC (MRI+WSI),Radiology-only,C-index,0.792,true,https://www.nature.com/articles/s41746-026-03027-0,after resection
+P6,HCC survival,TEMPO-HCC (MRI+WSI),Radiology+WSI,C-index,0.818,true,https://www.nature.com/articles/s41746-026-03027-0,after resection
+P6,HCC survival,TEMPO-HCC external,TEMPO-HCC external,C-index,0.751,true,https://www.nature.com/articles/s41746-026-03027-0,external cohort
+P6,HCC survival,Advanced HCC immunotherapy (n=859),CT deep features + clinical,C-index,0.74,true,https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12167364/,
+P6,HCC survival,GSE14520 external,Multi-omics attention network,C-index,0.637,true,https://www.biorxiv.org/content/10.64898/2026.04.01.715980v1,prior 0.67
+P6,HCC survival,5 TCGA cohorts,MUST (full data),C-index,0.742,true,https://arxiv.org/html/2603.26071,missing-modality robust
+P6,HCC survival,5 TCGA cohorts,MUST (genomics missing),C-index,0.716,true,https://arxiv.org/html/2603.26071,missing-modality robust
+P6,HCC survival,5 TCGA cohorts,MUST (pathology missing),C-index,0.739,true,https://arxiv.org/html/2603.26071,missing-modality robust
+P6,HCC survival,5 TCGA cohorts,ProtoPathway,C-index,0.670,true,https://arxiv.org/pdf/2605.21454,
+P6,HCC survival,5 TCGA cohorts,MCAT,C-index,0.662,true,https://arxiv.org/pdf/2605.21454,
+P6,HCC survival,5 TCGA cohorts,MMP,C-index,0.659,true,https://arxiv.org/pdf/2605.21454,
+P6,HCC survival,5 TCGA cohorts,SurvPath,C-index,0.660,true,https://arxiv.org/pdf/2605.21454,
+P6,HCC survival,5 TCGA cohorts,MOTCat,C-index,0.626,true,https://arxiv.org/pdf/2605.21454,
+P6,liver tumour segmentation,External HCC CT,nnU-Net,Dice,0.3620,true,https://pmc.ncbi.nlm.nih.gov/articles/PMC13374201/,tumour Dice
+P6,liver tumour segmentation,External HCC CT,nnU-Net + transformer block,Dice,0.4655,true,https://pmc.ncbi.nlm.nih.gov/articles/PMC13374201/,tumour Dice
+P6,liver tumour segmentation,HCC CT (20 labelled cases),SAM-Med3D semi-supervised,Dice,0.6008,true,https://www.nature.com/articles/s41746-025-02190-0,tumour Dice
+P6,liver segmentation,External HCC CT,nnU-Net,Dice,0.8587,true,https://pmc.ncbi.nlm.nih.gov/articles/PMC13374201/,liver Dice (not tumour)

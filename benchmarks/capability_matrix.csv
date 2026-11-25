@@ -1,0 +1,15 @@
+capability,HepatoOmics (planned),HCCDB v2,Open Targets Platform,PharmCAT (alone),CELLxGENE / scAtlasLC,Virtual Biotech (multi-agent),Generic TCGA multimodal survival repos
+HCC cell-type-specific target ranking,planned,no,partial,no,no,partial,no
+Patient-aware pseudobulk differential expression,planned,no,no,no,no,unknown,no
+Population star-allele frequency atlas,planned,no,no,partial,no,unknown,no
+CYP2D6 SV-aware consensus star-allele calling,planned,no,no,no,no,unknown,no
+ADE relation extraction from literature,planned,no,no,no,no,unknown,no
+Tri-modal (CT + WSI + RNA) survival model,planned,no,no,no,no,unknown,partial
+Missing-modality robustness,planned,no,no,no,no,unknown,unknown
+Site-held-out validation,planned,unknown,no,no,no,unknown,unknown
+Calibration and subgroup audit,planned,no,no,no,no,unknown,partial
+Provenance-tracked evidence graph,planned,unknown,yes,no,partial,unknown,no
+Reproducible pipelines (Nextflow / DVC),planned,unknown,partial,yes,unknown,unknown,partial
+Open source,planned,unknown,yes,yes,yes,unknown,unknown
+Diplotype-to-phenotype guideline translation (CPIC/ClinPGx),planned,no,no,yes,no,unknown,no
+Links targets + PGx + risk in one evidence graph,planned,no,no,no,no,partial,no
