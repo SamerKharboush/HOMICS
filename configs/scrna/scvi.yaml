@@ -1,0 +1,33 @@
+# scVI integration config (ticket 06). Versioned; every run logged in MLflow.
+# Memory-limited real run: <=30000 cells (see qc.yaml), <=3000 HVGs (seurat_v3 on
+# raw counts), float32, sparse matrices retained, batch_size<=256.
+name: hcc-discovery-v0.1-scvi
+version: "0.1"
+batch_key: dataset            # primary batch covariate (per-cohort)
+categorical_covariate_keys:   # extra covariates modelled as fixed effects
+  - sample_id
+continuous_covariate_keys: []
+layer: counts
+cell_type_key: cell_type      # used for bio-conservation silhouette
+n_hvg: 3000
+hvg_flavor: seurat_v3
+model:
+  n_latent: 30
+  n_hidden: 128
+  n_layers: 2
+  dropout_rate: 0.1
+  gene_likelihood: zinb
+  max_epochs: 100
+  early_stopping: true
+  early_stopping_patience: 10
+  batch_size: 256
+  plan_kwargs: {}
+train:
+  subsample_cells: 30000      # cap for the real run (stratified by sample)
+  subsample_fraction: 0.5997241269016252
+  seed: 0
+  float32: true
+  accelerator: auto           # -> "gpu" when torch.cuda.is_available(), else "cpu"
+mlflow:
+  tracking_uri: ./mlruns        # local file store, gitignored
+  experiment: hcc-discovery-v0.1

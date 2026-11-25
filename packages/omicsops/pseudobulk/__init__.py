@@ -1,0 +1,1 @@
+"""Pseudobulk: patient-aware count aggregation (ticket 08)."""

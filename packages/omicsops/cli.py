@@ -5,23 +5,37 @@ progress via rich.
 """
 from __future__ import annotations
 
+import gc
 from pathlib import Path
 
 import typer
 from rich.console import Console
 
 from omicsops import catalog
+from omicsops.annotation import annotate as an
 from omicsops.ingestion import download as dl
+from omicsops.ingestion import load_gse151530 as ld
 from omicsops.ingestion import metadata as md
+from omicsops.integration import scvi as sv
+from omicsops.pseudobulk import aggregate as pb
 from omicsops.qc import filter_cohort as fc
+from omicsops.qc import scanpy_qc as sq
 
 app = typer.Typer(help="HepatoOmics HCC Single-Cell Discovery v0.1", no_args_is_help=True)
 data_app = typer.Typer(help="Download + checksum raw data", no_args_is_help=True)
 cohort_app = typer.Typer(help="Build + filter the cohort manifest", no_args_is_help=True)
+qc_app = typer.Typer(help="Scanpy QC", no_args_is_help=True)
+integrate_app = typer.Typer(help="Batch integration", no_args_is_help=True)
+annotate_app = typer.Typer(help="Cell-type annotation", no_args_is_help=True)
+pseudobulk_app = typer.Typer(help="Patient-aware pseudobulk", no_args_is_help=True)
 catalog_app = typer.Typer(help="Dataset catalog", no_args_is_help=True)
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(data_app, name="data")
 app.add_typer(cohort_app, name="cohort")
+app.add_typer(qc_app, name="qc")
+app.add_typer(integrate_app, name="integrate")
+app.add_typer(annotate_app, name="annotate")
+app.add_typer(pseudobulk_app, name="pseudobulk")
 console = Console()
 
 
@@ -117,6 +131,106 @@ def cohort_filter(
     removed = int(rep["removed"].sum())
     console.print(f"[green]kept {len(kept)}, removed {removed}; report ->[/green] {report}")
 
+
+@qc_app.command("run")
+def qc_run(
+    accession: str = typer.Option("GSE151530"),
+    out_h5ad: Path = typer.Option(  # noqa: B008
+        sq.DEFAULT_REPORT.parent / "qc_annotated.h5ad", help="QC'd AnnData output"
+    ),
+):
+    """Load (backed+subsampled) -> QC -> qc_report.html + summaries + h5ad."""
+    import pandas as pd
+
+    cfg = sq.load_qc_config()
+    sub = cfg.get("subsample", {})
+    co = pd.read_csv(md.DEFAULT_OUT)
+    hcc = co[co.diagnosis == "HCC"]["sample_id"].tolist()
+    adata, log = ld.load_gse151530(
+        hcc_samples=hcc,
+        max_cells=sub.get("max_cells", 30000),
+        seed=sub.get("seed", 0),
+        fraction=sub.get("fraction"),
+    )
+    console.print(f"loaded {log}")
+    qc = sq.run_qc(adata, accession)
+    out_h5ad.parent.mkdir(parents=True, exist_ok=True)
+    qc.write_h5ad(out_h5ad)
+    console.print(
+        f"[green]QC done: {int(qc.obs['qc_pass'].sum())}/{qc.n_obs} pass -> {out_h5ad}[/green]"
+    )
+    del qc, adata
+    gc.collect()
+
+
+@integrate_app.command("scvi")
+def integrate_scvi(
+    h5ad: Path = typer.Option(..., help="QC'd AnnData (.h5ad) from ticket 05"),  # noqa: B008
+    accession: str = typer.Option("GSE151530"),
+):
+    """Train scVI (HVG+float32) -> integrated_atlas.h5ad + MLflow run."""
+    import anndata as ad
+
+    adata = ad.read_h5ad(h5ad)
+    adata = adata[adata.obs["qc_pass"]].copy()
+    adata.layers["counts"] = adata.X  # drop duplicated layer created by .copy()
+    adata.obs["dataset"] = accession
+    adata.var_names_make_unique()
+    gc.collect()
+    out, metrics, run_id = sv.train_scvi(adata)
+    del adata, out
+    gc.collect()
+    console.print(f"[green]scVI done; run_id={run_id}; metrics={metrics}[/green]")
+
+
+@annotate_app.command("run")
+def annotate_run(
+    h5ad: Path = typer.Option(..., help="Integrated AnnData (.h5ad) from ticket 06"),  # noqa: B008
+    counts_h5ad: Path = typer.Option(  # noqa: B008
+        None,
+        help="Full-gene QC AnnData; when given, annotation and CNV use all genes for the "
+        "integrated cells (the integrated atlas keeps only HVGs).",
+    ),
+    out_h5ad: Path = typer.Option(  # noqa: B008
+        sq.DEFAULT_REPORT.parent / "annotated_atlas.h5ad",
+        help="Annotated AnnData output",
+    ),
+):
+    """Marker + CellTypist + CNV annotation -> parquet + annotated h5ad."""
+    import anndata as ad
+
+    adata = ad.read_h5ad(h5ad)
+    if counts_h5ad is not None:
+        full = ad.read_h5ad(counts_h5ad, backed="r")
+        full = full[adata.obs_names].to_memory()
+        full.obs = adata.obs.copy()
+        for key in adata.obsm:
+            full.obsm[key] = adata.obsm[key]
+        del adata
+        gc.collect()
+        adata = full
+    annotated, report = an.annotate(adata)
+    del adata
+    gc.collect()
+    out_h5ad.parent.mkdir(parents=True, exist_ok=True)
+    annotated.write_h5ad(out_h5ad)
+    console.print(f"[green]annotation done; {report}; h5ad -> {out_h5ad}[/green]")
+    del annotated
+    gc.collect()
+
+
+@pseudobulk_app.command("run")
+def pseudobulk_run(
+    h5ad: Path = typer.Option(..., help="Annotated AnnData (.h5ad) from ticket 07"),  # noqa: B008
+):
+    """Patient x sample x cell_type pseudobulk -> parquet."""
+    import anndata as ad
+
+    adata = ad.read_h5ad(h5ad)
+    df = pb.run_pseudobulk(adata)
+    del adata
+    gc.collect()
+    console.print(f"[green]pseudobulk rows={len(df)}[/green]")
 
 if __name__ == "__main__":
     app()

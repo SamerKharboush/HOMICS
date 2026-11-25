@@ -1,0 +1,26 @@
+# Per-dataset Scanpy QC thresholds (ticket 05). Thresholds live here, not in code.
+# A cell is flagged qc_pass=False when any threshold is breached; cells are never
+# dropped here. Downstream steps decide whether to filter on qc_pass.
+# Real-data memory cap: stratified subsample, seed 0. Fraction = 30000/50023 HCC
+# cells in GSE151530 (recorded after the real run; scvi.yaml carries the same value).
+subsample:
+  max_cells: 30000
+  seed: 0
+  fraction: 0.5997241269016252
+default:
+  min_genes: 200
+  max_genes: 6000
+  min_counts: 500
+  max_counts: 50000
+  max_pct_mt: 20.0
+  max_pct_ribo: 50.0
+  max_doublet_score: 0.25
+datasets:
+  GSE151530:
+    min_genes: 200
+    max_genes: 6000
+    min_counts: 500
+    max_counts: 50000
+    max_pct_mt: 20.0
+    max_pct_ribo: 50.0
+    max_doublet_score: 0.25

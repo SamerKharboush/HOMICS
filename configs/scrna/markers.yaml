@@ -1,0 +1,72 @@
+# Versioned marker table for marker-score annotation (ticket 07).
+# One entry per population: canonical markers used to score cells.
+# marker_score = mean expression of the listed genes (log1p-normalised).
+version: "0.1"
+markers:
+  malignant:
+    - ALB
+    - APOA1
+    - APOB
+    - TTR
+  cholangiocyte:
+    - KRT19
+    - EPCAM
+    - KRT7
+    - SOX9
+  cd8_t:
+    - CD3D
+    - CD8A
+    - CD8B
+  cd4_t:
+    - CD3D
+    - CD4
+    - IL7R
+  treg:
+    - CD3D
+    - FOXP3
+    - IL2RA
+    - CTLA4
+  nk:
+    - NKG7
+    - GNLY
+    - KLRD1
+  b:
+    - CD79A
+    - CD79B
+    - MS4A1
+  plasma:
+    - MZB1
+    - JCHAIN
+    - XBP1
+  myeloid:
+    - LYZ
+    - CD68
+    - CSF1R
+  macrophage:
+    - CD68
+    - MARCO
+    - CD163
+  monocyte:
+    - LYZ
+    - FCN1
+    - S100A8
+  dc:
+    - FCER1A
+    - CST3
+    - CLEC10A
+  fibroblast:
+    - COL1A1
+    - COL1A2
+    - DCN
+  caf:
+    - COL1A1
+    - ACTA2
+    - FAP
+  endothelial:
+    - PECAM1
+    - VWF
+    - KDR
+  hepatocyte:
+    - ALB
+    - APOA1
+    - TTR
