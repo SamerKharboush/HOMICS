@@ -1,0 +1,18 @@
+# Per-dataset HCC/iCCA filter rules (ticket 04). Thresholds live here, not in code.
+# A sample whose diagnosis is not in keep_diagnoses is removed and audited.
+# 'unknown' diagnoses are always flagged (removed) regardless of keep lists.
+default_keep_diagnoses:
+  - HCC
+datasets:
+  GSE151530:
+    keep_diagnoses:
+      - HCC
+    source_field: cancer type
+  GSE189903:
+    keep_diagnoses:
+      - HCC
+    source_field: cancer type
+  GSE326201:
+    keep_diagnoses:
+      - HCC
+    source_field: cancer type

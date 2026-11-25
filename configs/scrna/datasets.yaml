@@ -1,0 +1,26 @@
+# scRNA dataset config for HCC Single-Cell Discovery v0.1 (ticket 01).
+# Machine-readable companion to datasets/manifests/hcc_discovery_v0.1.yaml.
+name: hcc-discovery-v0.1
+version: "0.1"
+manifest: datasets/manifests/hcc_discovery_v0.1.yaml
+raw_dir: data/raw
+outputs_dir: outputs/hcc-discovery-v0.1
+datasets:
+  - accession: GSE151530
+    role: primary_discovery
+    expected_patients: 37
+    expected_samples: 46
+    organism: Homo sapiens
+    reference_build: GRCh38
+  - accession: GSE189903
+    role: heterogeneity_validation
+    expected_patients: null
+    expected_samples: 34
+    organism: Homo sapiens
+    reference_build: GRCh38
+  - accession: GSE326201
+    role: independent_validation
+    expected_patients: 10
+    expected_samples: 18
+    organism: Homo sapiens
+    reference_build: GRCh38

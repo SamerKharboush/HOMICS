@@ -3,5 +3,6 @@
 __pycache__/
 .venv/
 data/raw/
+outputs/
 mlruns/
 *.h5ad

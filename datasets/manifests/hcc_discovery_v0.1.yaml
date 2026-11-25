@@ -1,0 +1,90 @@
+# Frozen dataset manifest for HCC Single-Cell Discovery v0.1 (ticket 01).
+# Facts verified against NCBI GEO on 2026-11-25. Do not edit by hand after freeze;
+# re-run `hepato catalog validate` to re-check the schema.
+name: hcc-discovery-v0.1
+version: "0.1"
+datasets:
+  - accession: GSE151530
+    role: primary_discovery
+    expected_patients: 37
+    expected_samples: 46
+    organism: Homo sapiens
+    reference_build: GRCh38
+    licence: see GEO record (user-submitted; no explicit licence field)
+    source_url: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151530
+    verified: true
+    verification_note: >-
+      GEO title "Understanding tumor evolution and its clonality by single-cell
+      transcriptomic analysis in liver cancer". 46 samples (GSM4581240-GSM4581285),
+      matches expected_samples. Per-sample "cancer type" characteristic: 32
+      hepatocellular carcinoma + 14 intrahepatic cholangiocarcinoma, so iCCA filtering
+      is required. Patient id (H##) and cell type live in GSE151530_Info.txt.gz, not in
+      GEO characteristics. 4 supplementary files, total 305,635,738 bytes (0.306 GB).
+    files:
+      - name: GSE151530_Info.txt.gz
+        role: cell_annotation
+        bytes: 330527
+      - name: GSE151530_barcodes.tsv.gz
+        role: barcodes
+        bytes: 256634
+      - name: GSE151530_genes.tsv.gz
+        role: genes
+        bytes: 146052
+      - name: GSE151530_matrix.mtx.gz
+        role: count_matrix
+        bytes: 304902525
+  - accession: GSE189903
+    role: heterogeneity_validation
+    expected_patients: null
+    expected_samples: 34
+    organism: Homo sapiens
+    reference_build: GRCh38
+    licence: see GEO record (user-submitted; no explicit licence field)
+    source_url: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE189903
+    verified: true
+    verification_note: >-
+      GEO title "Multiregional single-cell transcriptomic analysis of liver cancer".
+      34 samples (GSM5709304-GSM5709337), matches expected_samples. Multi-region
+      (tumour core / border / adjacent) HCC + iCCA. Per-sample h5 matrices inside
+      GSE189903_RAW.tar (981,319,680 bytes). Not downloaded this batch (size + scope).
+    files:
+      - name: GSE189903_Info.txt.gz
+        role: cell_annotation
+        bytes: 571931
+      - name: GSE189903_RAW.tar
+        role: count_matrices
+        bytes: 981319680
+      - name: GSE189903_barcodes.tsv.gz
+        role: barcodes
+        bytes: 472062
+      - name: GSE189903_genes.tsv.gz
+        role: genes
+        bytes: 199423
+      - name: GSE189903_matrix.mtx.gz
+        role: count_matrix
+        bytes: 390953978
+      - name: filelist.txt
+        role: file_listing
+        bytes: 578
+  - accession: GSE326201
+    role: independent_validation
+    expected_patients: 10
+    expected_samples: 18
+    organism: Homo sapiens
+    reference_build: GRCh38
+    licence: see GEO record (user-submitted; no explicit licence field)
+    source_url: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE326201
+    verified: true
+    verification_note: >-
+      GEO title "Single-cell RNA sequencing of human hepatocellular carcinoma and
+      adjacent non-tumour liver tissues ...". 18 libraries from 10 HCC patients
+      (GSM9625168-GSM9625185), tumour + adjacent, 10x Cell Ranger v6 h5 matrices in
+      GSE326201_RAW.tar (244,039,680 bytes). Matches expected_patients/samples.
+      Replication cohort, not definitive clinical validation. Not downloaded this batch.
+    files:
+      - name: GSE326201_RAW.tar
+        role: count_matrices
+        bytes: 244039680
+      - name: filelist.txt
+        role: file_listing
+        bytes: 395
