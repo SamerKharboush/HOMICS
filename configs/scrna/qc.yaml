@@ -24,3 +24,11 @@ datasets:
     max_pct_mt: 20.0
     max_pct_ribo: 50.0
     max_doublet_score: 0.25
+  GSE326201:
+    min_genes: 200
+    max_genes: 6000
+    min_counts: 500
+    max_counts: 50000
+    max_pct_mt: 20.0
+    max_pct_ribo: 50.0
+    max_doublet_score: 0.25

@@ -1,0 +1,31 @@
+# Pathway / TF activity on the DE statistic (ticket 10).
+# Resources are cached under data/resources/ (gitignored); release/date recorded.
+name: hcc-discovery-v0.1-pathways
+version: "0.1"
+de_input: outputs/hcc-discovery-v0.1/differential_expression.csv
+output: outputs/hcc-discovery-v0.1/pathway_activity.csv
+resource_dir: data/resources
+decoupler_method: ulm            # ulm or mlm
+statistic: signed_minus_log10_p   # sign(log2FC) * -log10(pvalue), CI-independent
+min_genes_for_activity: 5
+progeny:
+  top: 100
+  threshold_padj: 0.05
+  version: decoupler-2.3.1:PROGENy
+  url: decoupler.op.progeny resource registry
+collectri:
+  version: decoupler-2.3.1:CollecTRI-Zenodo-8192729
+  url: https://zenodo.org/records/8192729/files/CollecTRI_regulons.csv?download=1
+gsea:
+  library: KEGG_2021_Human
+  organism: Human
+  version: KEGG_2021_Human
+  retrieved_at: "2026-11-26"
+  min_size: 15
+  max_size: 500
+  permutation_num: 100
+  seed: 123
+  threads: 1
+mlflow:
+  tracking_uri: ./mlruns
+  experiment: hcc-discovery-v0.1

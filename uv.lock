@@ -18,6 +18,22 @@ wheels = [
 ]
 
 [[package]]
+name = "adjusttext"
+version = "1.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b5/5c/496e506ad3313664df24a79f801719cadcd62af5999fcb299c9b08ff0d4b/adjusttext-1.4.0.tar.gz", hash = "sha256:1f73860ced8cccce3f85ee6989ca133c2579b67a7453f63dbeb38f39bf123154", size = 15852, upload-time = "2026-06-08T16:48:32.726Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b8/2c/897bdd17b05724c894a5b831c6b2e9853adcc2d07a70d6246c0cd5cd3912/adjusttext-1.4.0-py3-none-any.whl", hash = "sha256:6febd6484c0d45c39a22f44b2c1f4a8cd01ef58fada565cab4b629c771df79b5", size = 13262, upload-time = "2026-06-08T16:48:31.765Z" },
+]
+
+[[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
 source = { registry = "https://pypi.org/simple" }
@@ -745,6 +761,54 @@ wheels = [
 ]
 
 [[package]]
+name = "decoupler"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version < '3.12'",
+]
+dependencies = [
+    { name = "adjusttext" },
+    { name = "anndata", version = "0.12.19", source = { registry = "https://pypi.org/simple" } },
+    { name = "docrep" },
+    { name = "marsilea" },
+    { name = "numba" },
+    { name = "requests" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "session-info2", version = "0.4.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/30/e9/7c65275561ab6801e5c45bc07ab26f52134cf6f7cd5cc510831fe5c9483d/decoupler-2.2.0.tar.gz", hash = "sha256:7e73ee9619b2006e4ab1c33cc465a952598f17c45dd74c6fd5056562c9e03233", size = 1209804, upload-time = "2026-07-11T00:57:34.017Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/29/28/83df019db913031ce826e3ed3fa655df9663d58cc1f083d1adc78a1bb528/decoupler-2.2.0-py3-none-any.whl", hash = "sha256:b44557e15438ef7af08011bd37101330cf0123c67e53d18ed738c53a832df137", size = 147413, upload-time = "2026-07-11T00:57:32.399Z" },
+]
+
+[[package]]
+name = "decoupler"
+version = "2.3.1"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.12' and sys_platform == 'win32'",
+    "python_full_version >= '3.12' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "adjusttext" },
+    { name = "anndata", version = "0.13.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "docrep" },
+    { name = "marsilea" },
+    { name = "numba" },
+    { name = "requests" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "session-info2", version = "0.4.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b8/e4/4a9cd934a075216b1e4cce87387b639cc6bbcfd1e06725a07074e0c2c098/decoupler-2.3.1.tar.gz", hash = "sha256:24080418a1c44c001761b277559b2b9a1029a65a9b27021df0e6cf807e65cd55", size = 942840, upload-time = "2026-10-26T20:54:26.51Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/84/51/98066921272f894d981b826ae89a8c6c0c6c87414914a077e9963f24ed33/decoupler-2.3.1-py3-none-any.whl", hash = "sha256:8e374dc75881d250e3905d717e33ecf11fd6482980524dfbb8e032091abc8516", size = 135675, upload-time = "2026-10-26T20:54:24.83Z" },
+]
+
+[[package]]
 name = "dictdiffer"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1149,6 +1213,21 @@ wheels = [
 ]
 
 [[package]]
+name = "formulaic-contrasts"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "formulaic" },
+    { name = "pandas", version = "2.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "pandas", version = "3.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "session-info" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/28/e6/4850976c248746062cfaa08628b3ec5ba3dfcab3d6ecd0d3886c36c04681/formulaic_contrasts-1.0.0.tar.gz", hash = "sha256:0a575a810bf1fba28938259d86a3ae2ae90cb9826fca84b9409085170862f701", size = 123794, upload-time = "2024-12-15T13:44:06.844Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl", hash = "sha256:e1220d315cf446bdec9385375ca4da43896e4ba68114ebea1b2a37efa5d097f5", size = 10054, upload-time = "2024-12-15T13:44:05.454Z" },
+]
+
+[[package]]
 name = "frozenlist"
 version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1358,6 +1437,32 @@ wheels = [
 ]
 
 [[package]]
+name = "gseapy"
+version = "1.3.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pandas", version = "2.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "pandas", version = "3.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "requests" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/25/60/60c1b9f0747595f4b22171a35f02975611b1f07792fbdf79b665a38e0d0f/gseapy-1.3.2.tar.gz", hash = "sha256:aa7f8c663e80a0cfc4f60a5df06ca794114a9c00ff6962ddf77e52f5ba1188fb", size = 176249, upload-time = "2026-10-29T18:00:09.761Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7d/57/bfa1454bafe1d6f0ed558ae83fc3f0f1b5a8b4ee94d21e5683484623109c/gseapy-1.3.2-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:660eb552404d064bbebcb984d1d615f0f189b72ea265c96533d731430b575050", size = 619919, upload-time = "2026-10-29T17:59:16.189Z" },
+    { url = "https://files.pythonhosted.org/packages/33/60/3e6a39d92b52e70ffbb0933cf773c631eff2c0b4ca37da51760f73128431/gseapy-1.3.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6e21a3ec73d32800091997713f8e02a05fc065617a79e76fdcf5823739afa5a3", size = 675490, upload-time = "2026-10-29T17:59:17.825Z" },
+    { url = "https://files.pythonhosted.org/packages/37/b7/5c3a4d3c85ebfaa97dc1224df73ef704043322e02fe694e1b2820ed951ac/gseapy-1.3.2-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:87ac577e47891bce9ada5d15a03c85f37bda8bd9f586ad94476aa68bbb245c30", size = 698234, upload-time = "2026-10-29T17:59:19.594Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/7b/7d8aec9afa4de6f88b2941668991991e16b8110e7d0b5836ad99f0c6e5e7/gseapy-1.3.2-cp311-cp311-win_amd64.whl", hash = "sha256:528444a24e1348d0a9db449ca090e441b64545a83b389efad91da521698cb046", size = 512841, upload-time = "2026-10-29T17:59:21.298Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/b1/e00a9f54bfb117c0fb24615e678e88ce3932e113c26f36702204b16ad00a/gseapy-1.3.2-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:e5e925c34b90395eeb4f754e6c38cf67abe0757da8971e36f560bd7f4bb0b5ab", size = 616925, upload-time = "2026-10-29T17:59:22.813Z" },
+    { url = "https://files.pythonhosted.org/packages/59/aa/bf0eb03586d6d3a239a96d1f58ba49c5a7a00b8a586ab4432c274f193016/gseapy-1.3.2-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:64833e120318c38b16cce522e06bc5bb66ddd763f7dbb4b69c76c4a7d7df4c38", size = 673873, upload-time = "2026-10-29T17:59:24.346Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/8b/64e6e55facf9dbff6bdc3398ca90fc888ba5ddf4c3118f43a458173ea9ca/gseapy-1.3.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f6ac671a7f1e95adac0b348f6bc7e7c9c060009e8d5cffd21e971d4df9718430", size = 693558, upload-time = "2026-10-29T17:59:25.88Z" },
+    { url = "https://files.pythonhosted.org/packages/58/59/f155721c68327f27bbac7b7ecad9f992c74b9466b5ad83c08c1c50f49307/gseapy-1.3.2-cp312-cp312-win_amd64.whl", hash = "sha256:c629dcae26511d012f762aa9135cef5cbfa9158b18ea0eb2f11642934fb35d36", size = 509720, upload-time = "2026-10-29T17:59:27.524Z" },
+]
+
+[[package]]
 name = "gto"
 version = "1.10.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1432,6 +1537,9 @@ dependencies = [
     { name = "anndata", version = "0.12.19", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "anndata", version = "0.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "celltypist" },
+    { name = "decoupler", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "decoupler", version = "2.3.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "gseapy" },
     { name = "infercnvpy" },
     { name = "matplotlib" },
     { name = "mlflow" },
@@ -1441,6 +1549,8 @@ dependencies = [
     { name = "pandas", version = "3.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pyarrow" },
     { name = "pydantic" },
+    { name = "pydeseq2", version = "0.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "pydeseq2", version = "0.7.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pyyaml" },
     { name = "requests" },
     { name = "rich" },
@@ -1464,6 +1574,8 @@ dev = [
 requires-dist = [
     { name = "anndata" },
     { name = "celltypist" },
+    { name = "decoupler", specifier = ">=2.2.0" },
+    { name = "gseapy", specifier = ">=1.3.2" },
     { name = "infercnvpy" },
     { name = "matplotlib" },
     { name = "mlflow" },
@@ -1471,6 +1583,7 @@ requires-dist = [
     { name = "pandas" },
     { name = "pyarrow" },
     { name = "pydantic", specifier = ">=2" },
+    { name = "pydeseq2", specifier = ">=0.5.4" },
     { name = "pyyaml" },
     { name = "requests" },
     { name = "rich" },
@@ -1730,6 +1843,18 @@ wheels = [
 ]
 
 [[package]]
+name = "legendkit"
+version = "0.5.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8f/29/a788c90ff1200444b487679507e93e5ad0c07783d34d93e1139ffc2d653a/legendkit-0.5.2.tar.gz", hash = "sha256:cb4f4c11f678b2af25f037a675c1f21120f7d160efb6f52ce1378a1906ef159c", size = 28802, upload-time = "2026-08-27T11:25:09.763Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/34/46/5b510d4452c1ba3c3935090263df7aad3367367a715a98806100d61b758a/legendkit-0.5.2-py3-none-any.whl", hash = "sha256:b3c547a1b84256e26d054740eac2fdafe128a1c8dd6bbbf363dbe3c2c2ba2f89", size = 32920, upload-time = "2026-08-27T11:25:08.749Z" },
+]
+
+[[package]]
 name = "leidenalg"
 version = "0.12.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1873,6 +1998,27 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/c8/52/7632a53360671a9b750cdbabaf9cdd89f18b42248b8e4cb42c0b0296e459/markupsafe-3.0.4-cp312-cp312-win32.whl", hash = "sha256:f0ec3b750b59375eab5b0fb2b9254810c00a3375be6d789899f1055a1d556237", size = 14108, upload-time = "2026-10-02T23:05:05.513Z" },
     { url = "https://files.pythonhosted.org/packages/3f/bf/62495e180b7000aaf30000fff849e933f74264638057176cf46852500adc/markupsafe-3.0.4-cp312-cp312-win_amd64.whl", hash = "sha256:11935df9bf455ed0c04eb87bcd720f02b1fe5e02128a9430f23aed6f93336fc7", size = 14303, upload-time = "2026-10-02T23:05:06.538Z" },
     { url = "https://files.pythonhosted.org/packages/c5/8e/4c24208776a65878d656996945aacfbfe010d3720d1a98fc0eb8491fc03b/markupsafe-3.0.4-cp312-cp312-win_arm64.whl", hash = "sha256:a4bbd2d87dd233b9fc5812160c3d0ffbe42edc22a26ce0469f58479ede633fe9", size = 14174, upload-time = "2026-10-02T23:05:07.617Z" },
+]
+
+[[package]]
+name = "marsilea"
+version = "0.8.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "legendkit" },
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pandas", version = "2.3.3", source = { registry = "https://pypi.org/simple" }, extra = ["parquet"], marker = "python_full_version < '3.12'" },
+    { name = "pandas", version = "3.1.1", source = { registry = "https://pypi.org/simple" }, extra = ["parquet"], marker = "python_full_version >= '3.12'" },
+    { name = "platformdirs" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "seaborn" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/98/7d/9f363524e27b64c185c3f0a2d510e386980affdde56a8a37ba3992ac5554/marsilea-0.8.1.tar.gz", hash = "sha256:9c717bbad18183e78bf912669b6743dfa4cfaa772687578b69af7d777dd53a61", size = 110502, upload-time = "2026-08-21T06:46:30.62Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/99/e0/f0ca9b23581803ca7f67a56b48e5f40e9dfeb6df3f6260cfc74012be3169/marsilea-0.8.1-py3-none-any.whl", hash = "sha256:5a941b5d5fd293af664b7807f399b6b72db7a6fcd40eea315aadd6f6b5753a91", size = 123916, upload-time = "2026-08-21T06:46:29.34Z" },
 ]
 
 [[package]]
@@ -2636,6 +2782,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/86/41/585a168330ff063014880a80d744219dbf1dd7a1c706e75ab3425a987384/pandas-2.3.3-cp312-cp312-win_amd64.whl", hash = "sha256:a16dcec078a01eeef8ee61bf64074b4e524a2a3f4b3be9326420cabe59c4778b", size = 10992722, upload-time = "2025-09-29T23:20:54.139Z" },
 ]
 
+[package.optional-dependencies]
+parquet = [
+    { name = "pyarrow" },
+]
+
 [[package]]
 name = "pandas"
 version = "3.1.1"
@@ -2669,6 +2820,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/37/39/46c0cc0c270e084af94f112f958c338c3ef067be38d2cfa34fe7a7c8f110/pandas-3.1.1-cp312-cp312-pyemscripten_2024_0_wasm32.whl", hash = "sha256:6705575b65750e4494b4f9328eed8cb263b4b809984d4eeb8f492a3e804b0c53", size = 8092796, upload-time = "2026-11-04T15:06:07.051Z" },
     { url = "https://files.pythonhosted.org/packages/c8/35/54c22df9e6bdb0fa001da2b8855f997addafd9575f14f25c166a8ef96b6e/pandas-3.1.1-cp312-cp312-win_amd64.whl", hash = "sha256:eef35cb3f07dbc8e10e298b8a55ee4aa04d6511f27d5277f13c3df45d3bbef5c", size = 10751076, upload-time = "2026-11-04T15:06:09.397Z" },
     { url = "https://files.pythonhosted.org/packages/03/e3/76e8a1131d819c6ef7a9f943f7f4148e0112e02a7a25815143c875aa9a10/pandas-3.1.1-cp312-cp312-win_arm64.whl", hash = "sha256:f13731c5f3c610c4584dd4f80df0f1279c657a0b3eff32205cda5d541f5385cf", size = 10133045, upload-time = "2026-11-04T15:06:11.847Z" },
+]
+
+[package.optional-dependencies]
+parquet = [
+    { name = "pyarrow" },
 ]
 
 [[package]]
@@ -3022,6 +3178,54 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/59/28/227c843eedd29bd78e132e5aafa420d83154b10465c312f9c21ff2eaf77d/pydantic_settings-2.16.3.tar.gz", hash = "sha256:10e36f616623ebb586c05ca3d3cd22927146869db413d4f14c20c514442a1337", size = 311716, upload-time = "2026-11-13T11:18:30.102Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4c/26/3e68379ca313b6aa58e11fbd8b28d5c6f1b9f4428d70222ba021a76797ec/pydantic_settings-2.16.3-py3-none-any.whl", hash = "sha256:d1db16a2d34006323a1b42c0640898da58adfbad7ec30baaa9e2b18aafc08999", size = 82679, upload-time = "2026-11-13T11:18:28.73Z" },
+]
+
+[[package]]
+name = "pydeseq2"
+version = "0.5.4"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version < '3.12'",
+]
+dependencies = [
+    { name = "anndata", version = "0.12.19", source = { registry = "https://pypi.org/simple" } },
+    { name = "formulaic" },
+    { name = "formulaic-contrasts" },
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" } },
+    { name = "pandas", version = "2.3.3", source = { registry = "https://pypi.org/simple" } },
+    { name = "scikit-learn" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" } },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4a/70/5086491c13dd298501707c43a4c03758959a574662bfd9dcd1d379e388aa/pydeseq2-0.5.4.tar.gz", hash = "sha256:49d6f47840b5444ea2b69be7857c6c4e58f369066a0fb24bc52f7d3a62bbd92c", size = 790481, upload-time = "2026-01-23T14:18:51.439Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/12/ff/94bc1aea7cba8bd6559469732408d6699c71077a495068141fcf9eb1f0dc/pydeseq2-0.5.4-py3-none-any.whl", hash = "sha256:690458824f1c4df0d13dbf7e5bdc1298f6dfb444b04a6e2aef9e7d3f21ba30dd", size = 45617, upload-time = "2026-01-23T14:18:49.658Z" },
+]
+
+[[package]]
+name = "pydeseq2"
+version = "0.7.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.12' and sys_platform == 'win32'",
+    "python_full_version >= '3.12' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "anndata", version = "0.13.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "formulaic" },
+    { name = "formulaic-contrasts" },
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" } },
+    { name = "pandas", version = "3.1.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "scikit-learn" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "scverse-misc", version = "0.1.9", source = { registry = "https://pypi.org/simple" } },
+    { name = "session-info2", version = "0.4.2", source = { registry = "https://pypi.org/simple" } },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/34/f1/99030bef4ee904a5cf4a9faad80fe5a8aabf06a566434fff7de094b8c527/pydeseq2-0.7.0.tar.gz", hash = "sha256:e5e8803b44069f9a16a1e2df3a0afbc80aab81605c3f8c8ed411ecde8b2b4fee", size = 812980, upload-time = "2026-11-25T10:24:56.752Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl", hash = "sha256:e14198de30173940f0cf2048cdf06f2d917f7b3e151fa214b4385ae3f8d40f39", size = 54810, upload-time = "2026-11-25T10:24:55.316Z" },
 ]
 
 [[package]]

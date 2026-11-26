@@ -1,0 +1,37 @@
+# Patient-aware pseudobulk differential expression (ticket 09).
+# GSE151530 is tumour-only: contrast malignant cells against each non-malignant
+# compartment within the same patient. Never use hepatocyte/unknown as controls.
+name: hcc-discovery-v0.1-de
+version: "0.1"
+accession: GSE151530
+layer: counts
+input: outputs/hcc-discovery-v0.1/pseudobulk_counts.parquet
+output: outputs/hcc-discovery-v0.1/differential_expression.csv
+skipped_log: outputs/hcc-discovery-v0.1/de_skipped.csv
+target_group: malignant
+excluded_cell_types: [hepatocyte, unknown]
+compartments:
+  T_NK: [cd8_t, cd4_t, treg, nk]
+  myeloid: [myeloid, macrophage, monocyte, dc]
+  endothelial: [endothelial]
+  CAF_fibroblast: [caf, fibroblast]
+min_patients_per_group: 3
+min_samples_per_gene: 3
+min_gene_total_count: 10
+alpha: 0.05
+fit_type: parametric
+cooks_filter: false
+independent_filter: true
+n_cpus: 1
+validation:
+  accession: GSE326201
+  input: outputs/hcc-discovery-v0.1/validation/pseudobulk_counts.parquet
+  output: outputs/hcc-discovery-v0.1/validation/differential_expression.csv
+  # Tumour-sample epithelium (CNV-malignant + CNV-negative hepatocyte-like cells);
+  # compared with each compartment in tumour samples, and with hepatocytes from
+  # the same patient's adjacent non-tumour sample (lineage-matched contrast).
+  tumour_epithelial: [malignant, hepatocyte]
+  min_patients_per_group: 3
+mlflow:
+  tracking_uri: ./mlruns
+  experiment: hcc-discovery-v0.1

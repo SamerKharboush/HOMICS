@@ -1,0 +1,59 @@
+# HCC Single-Cell Discovery v0.1 — ticket 01..12 chain.
+# Each step is one separate process to keep memory low. Existing outputs are
+# skipped unless --force is passed; frozen inputs are never re-downloaded.
+name: hcc-discovery-v0.1-pipeline
+version: "0.1"
+output_dir: outputs/hcc-discovery-v0.1
+steps:
+  - name: "01 catalog validate"
+    command: ["catalog", "validate"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/dataset_card.yaml"]
+  - name: "02 data verify"
+    command: ["data", "verify"]
+    skip_if_exists: ["datasets/manifests/checksums.csv"]
+  - name: "03 cohort build"
+    command: ["cohort", "build", "--accession", "GSE151530"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/cohort_manifest.csv"]
+  - name: "04 cohort filter"
+    command: ["cohort", "filter"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/filter_report.csv"]
+  - name: "05 scanpy QC"
+    command: ["qc", "run", "--accession", "GSE151530"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/qc_annotated.h5ad"]
+  - name: "06 scVI integration"
+    command: ["integrate", "scvi", "--h5ad", "outputs/hcc-discovery-v0.1/qc_annotated.h5ad"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/integrated_atlas.h5ad"]
+  - name: "07 annotation"
+    command: ["annotate", "run", "--h5ad", "outputs/hcc-discovery-v0.1/integrated_atlas.h5ad",
+              "--counts-h5ad", "outputs/hcc-discovery-v0.1/qc_annotated.h5ad"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/annotated_atlas.h5ad"]
+  - name: "08 pseudobulk"
+    command: ["pseudobulk", "run", "--h5ad", "outputs/hcc-discovery-v0.1/annotated_atlas.h5ad"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/pseudobulk_counts.parquet"]
+  - name: "09 pseudobulk DE"
+    command: ["de", "run", "--config", "configs/scrna/de.yaml"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/differential_expression.csv"]
+  - name: "10 pathway activity"
+    command: ["pathways", "run", "--config", "configs/scrna/pathways.yaml"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/pathway_activity.csv"]
+  - name: "11 target ranking"
+    command: ["rank", "run", "--config", "configs/targets/tiers.yaml"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/target_candidates.csv"]
+  - name: "12 validation QC"
+    command: ["qc", "validation-run", "--max-cells", "30000"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/validation/qc_annotated.h5ad"]
+  - name: "12 validation annotation"
+    command: ["annotate", "validation-run"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/validation/annotated_atlas.h5ad"]
+  - name: "12 validation pseudobulk"
+    command: ["pseudobulk", "validation-run"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/validation/pseudobulk_counts.parquet"]
+  - name: "12 validation DE"
+    command: ["de", "validation-run", "--config", "configs/scrna/de.yaml"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/validation/differential_expression.csv"]
+  - name: "12 independent validation"
+    command: ["validate", "run", "--config", "configs/scrna/de.yaml",
+              "--tiers-config", "configs/targets/tiers.yaml"]
+    skip_if_exists: ["outputs/hcc-discovery-v0.1/validation/validation_results.csv"]
+  - name: "12 research report"
+    command: ["report", "build", "--output-dir", "outputs/hcc-discovery-v0.1"]

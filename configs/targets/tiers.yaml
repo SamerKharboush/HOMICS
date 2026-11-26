@@ -1,0 +1,64 @@
+# Evidence tiers for target nomination (ticket 11). Tiers are primary; the
+# composite score is secondary and never substitutes for a missing dimension.
+name: hcc-discovery-v0.1-tiers
+version: "0.1"
+disease_id: EFO_0000182            # requested ID; Open Targets resolves MONDO_0007256
+disease_label: hepatocellular carcinoma
+top_per_cell_type: 12
+validation_top_n: 200          # test every candidate
+timeouts:
+  network_seconds: 30
+cache_dir: data/resources
+candidates_output: outputs/hcc-discovery-v0.1/target_candidates.csv
+graph_output: outputs/hcc-discovery-v0.1/evidence_graph.json
+validation_output: outputs/hcc-discovery-v0.1/validation/validation_results.csv
+report_output: outputs/hcc-discovery-v0.1/research_report.md
+liana:
+  enabled: true                    # skipped cleanly when liana is not installed
+open_targets:
+  enabled: true
+  api: https://api.platform.opentargets.org/api/v4/graphql
+normal_tissue:
+  enabled: true
+  source_url: https://www.proteinatlas.org/
+literature:
+  enabled: true
+  api: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi
+weights:                           # secondary composite only
+  de: 0.25
+  specificity: 0.20
+  consistency: 0.15
+  pathway: 0.15
+  tractability: 0.15
+  genetic: 0.10
+tiers:
+  T1:
+    description: >-
+      Strong DE, malignant-specific, consistent across patients, pathway/TF
+      support, tractable/genetically linked, replicated in a second cohort, and higher in
+      tumour epithelium than in the same patients' adjacent hepatocytes
+      (lineage-specific, not just a hepatocyte-lineage gene).
+    rules:
+      de_fdr_max: 0.05
+      ci_excludes_zero: true
+      min_specificity_log2: 1.0
+      min_patient_consistency: 0.70
+      require_pathway_support: true
+      require_tractability: true
+      require_genetic_association: true
+      require_normal_safety: true
+      require_replication: true
+      require_lineage_specificity: true
+  T2:
+    description: >-
+      Strong DE with specificity and patient consistency, plus at least one
+      orthogonal support dimension; replication may be pending.
+    rules:
+      de_fdr_max: 0.05
+      ci_excludes_zero: true
+      min_specificity_log2: 0.50
+      min_patient_consistency: 0.60
+      min_support_dimensions: 1
+  T3:
+    description: Traceable candidate with sub-threshold or partly unknown evidence.
+    rules: {}

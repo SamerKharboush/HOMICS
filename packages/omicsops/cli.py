@@ -6,15 +6,25 @@ progress via rich.
 from __future__ import annotations
 
 import gc
+import subprocess
+import sys
 from pathlib import Path
 
+import pandas as pd
 import typer
+import yaml
 from rich.console import Console
+from targetops.differential import de as dff
+from targetops.pathways import activity as pa
+from targetops.provenance import log_run, new_run_id
+from targetops.ranking import rank as rk
+from targetops.ranking import validate as va
 
 from omicsops import catalog
 from omicsops.annotation import annotate as an
 from omicsops.ingestion import download as dl
 from omicsops.ingestion import load_gse151530 as ld
+from omicsops.ingestion import load_gse326201 as lv
 from omicsops.ingestion import metadata as md
 from omicsops.integration import scvi as sv
 from omicsops.pseudobulk import aggregate as pb
@@ -28,6 +38,12 @@ qc_app = typer.Typer(help="Scanpy QC", no_args_is_help=True)
 integrate_app = typer.Typer(help="Batch integration", no_args_is_help=True)
 annotate_app = typer.Typer(help="Cell-type annotation", no_args_is_help=True)
 pseudobulk_app = typer.Typer(help="Patient-aware pseudobulk", no_args_is_help=True)
+de_app = typer.Typer(help="Differential expression", no_args_is_help=True)
+pathways_app = typer.Typer(help="Pathway / TF activity", no_args_is_help=True)
+rank_app = typer.Typer(help="Target ranking", no_args_is_help=True)
+validate_app = typer.Typer(help="Independent validation", no_args_is_help=True)
+report_app = typer.Typer(help="Research report", no_args_is_help=True)
+pipeline_app = typer.Typer(help="Full v0.1 pipeline", no_args_is_help=True)
 catalog_app = typer.Typer(help="Dataset catalog", no_args_is_help=True)
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(data_app, name="data")
@@ -36,6 +52,12 @@ app.add_typer(qc_app, name="qc")
 app.add_typer(integrate_app, name="integrate")
 app.add_typer(annotate_app, name="annotate")
 app.add_typer(pseudobulk_app, name="pseudobulk")
+app.add_typer(de_app, name="de")
+app.add_typer(pathways_app, name="pathways")
+app.add_typer(rank_app, name="rank")
+app.add_typer(validate_app, name="validate")
+app.add_typer(report_app, name="report")
+app.add_typer(pipeline_app, name="pipeline")
 console = Console()
 
 
@@ -231,6 +253,203 @@ def pseudobulk_run(
     del adata
     gc.collect()
     console.print(f"[green]pseudobulk rows={len(df)}[/green]")
+
+
+def _mlflow_kwargs(cfg: dict) -> dict:
+    ml = cfg.get("mlflow", {})
+    return {"tracking_uri": ml.get("tracking_uri", "./mlruns"),
+            "experiment": ml.get("experiment", "hcc-discovery-v0.1")}
+
+
+@qc_app.command("validation-run")
+def qc_validation_run(
+    max_cells: int = typer.Option(30000, help="Cap cells (subsample per library)"),
+    seed: int = typer.Option(0),
+):
+    """GSE326201 validation cohort: load capped 10x h5 -> QC -> validation dir."""
+    out_dir = dff.REPO_ROOT / "outputs" / "hcc-discovery-v0.1" / "validation"
+    adata, log = lv.load_gse326201(max_cells=max_cells, seed=seed)
+    console.print(f"loaded GSE326201: {log}")
+    qc = sq.run_qc(
+        adata, "GSE326201",
+        cells_out=out_dir / "qc_cells.parquet",
+        sample_out=out_dir / "qc_sample_summary.csv",
+        patient_out=out_dir / "qc_patient_summary.csv",
+        report_out=out_dir / "qc_report.html",
+    )
+    qc.write_h5ad(out_dir / "qc_annotated.h5ad")
+    console.print(f"[green]validation QC: {int(qc.obs['qc_pass'].sum())}/{qc.n_obs} pass[/green]")
+    del qc, adata
+    gc.collect()
+
+
+@annotate_app.command("validation-run")
+def annotate_validation_run():
+    """Annotate the capped GSE326201 QC atlas (marker + CNV, same configs)."""
+    import anndata as ad
+
+    out_dir = dff.REPO_ROOT / "outputs" / "hcc-discovery-v0.1" / "validation"
+    adata = ad.read_h5ad(out_dir / "qc_annotated.h5ad")
+    adata = adata[adata.obs["qc_pass"]].copy()
+    adata.layers["counts"] = adata.X
+    annotated, report = an.annotate(adata, out_path=out_dir / "cell_annotations.parquet")
+    annotated.write_h5ad(out_dir / "annotated_atlas.h5ad")
+    console.print(f"[green]validation annotation done; {report}[/green]")
+    del annotated, adata
+    gc.collect()
+
+
+@pseudobulk_app.command("validation-run")
+def pseudobulk_validation_run():
+    """Patient x sample x tissue x cell_type pseudobulk for GSE326201."""
+    import anndata as ad
+
+    out_dir = dff.REPO_ROOT / "outputs" / "hcc-discovery-v0.1" / "validation"
+    adata = ad.read_h5ad(out_dir / "annotated_atlas.h5ad")
+    df = pb.run_pseudobulk(adata, out_path=out_dir / "pseudobulk_counts.parquet")
+    tissue = adata.obs.drop_duplicates("sample_id").set_index("sample_id")["tissue"]
+    df["tissue"] = df["sample_id"].map(tissue)
+    df.to_parquet(out_dir / "pseudobulk_counts.parquet", index=False)
+    del adata, df
+    gc.collect()
+    console.print("[green]validation pseudobulk + tissue labels written[/green]")
+
+
+@de_app.command("run")
+def de_run(config: Path = typer.Option(dff.DEFAULT_CONFIG, "--config")):  # noqa: B008
+    """Patient-aware pseudobulk DE for GSE151530 (ticket 09)."""
+    cfg = dff.load_de_config(config)
+    long = pd.read_parquet(cfg["input"])
+    run_id = new_run_id()
+    de, skipped = dff.differential_expression(long, cfg, run_id)
+    out = dff.write_de(de, skipped, cfg)
+    sig = int((de["padj"] < 0.05).sum()) if not de.empty else 0
+    log_run("09 pseudobulk DE", {"config": str(config), "design": "~ patient_id + condition"},
+            {"rows": len(de), "significant": sig, "skipped": len(skipped)},
+            [out], **_mlflow_kwargs(cfg))
+    console.print(f"[green]DE rows={len(de)} sig={sig} skipped={len(skipped)} -> {out}[/green]")
+
+
+@de_app.command("validation-run")
+def de_validation_run(config: Path = typer.Option(dff.DEFAULT_CONFIG, "--config")):  # noqa: B008
+    """GSE326201: discovery-definition + lineage-matched contrasts (patient-paired)."""
+    cfg = dff.load_de_config(config)
+    vcfg = cfg["validation"]
+    long = pd.read_parquet(vcfg["input"])
+    run_id = new_run_id()
+    de, skipped = dff.differential_expression(long, cfg, run_id, mode="validation")
+    out = dff.write_de(de, skipped, cfg, mode="validation")
+    sig = int((de["padj"] < 0.05).sum()) if not de.empty else 0
+    log_run("12 validation DE", {"config": str(config), "cohort": vcfg["accession"]},
+            {"rows": len(de), "significant": sig, "skipped": len(skipped)},
+            [out], **_mlflow_kwargs(cfg))
+    console.print(f"[green]validation DE rows={len(de)} sig={sig} -> {out}[/green]")
+
+
+@pathways_app.command("run")
+def pathways_run(config: Path = typer.Option(pa.DEFAULT_CONFIG, "--config")):  # noqa: B008
+    """PROGENy + CollecTRI + GSEApy prerank (ticket 10)."""
+    import pandas as pd
+
+    cfg = pa.load_activity_config(config)
+    de = pd.read_csv(cfg["de_input"])
+    run_id = new_run_id()
+    activity = pa.pathway_activity(de, cfg, run_id)
+    out = pa.write_activity(activity, cfg)
+    log_run("10 pathway activity", {"config": str(config), "method": cfg["decoupler_method"]},
+            {"rows": len(activity), "sources": int(activity["source"].nunique())
+             if not activity.empty else 0},
+            [out], **_mlflow_kwargs(cfg))
+    console.print(f"[green]pathway rows={len(activity)} -> {out}[/green]")
+
+
+@rank_app.command("run")
+def rank_run(config: Path = typer.Option(rk.DEFAULT_CONFIG, "--config")):  # noqa: B008
+    """Evidence-tiered target candidates + evidence graph (ticket 11)."""
+    import pandas as pd
+
+    cfg = rk.load_tier_config(config)
+    de = pd.read_csv(rk.DEFAULT_DE)
+    pb_df = pd.read_parquet(rk.DEFAULT_PB)
+    pw = pd.read_csv(rk.DEFAULT_PW)
+    cohort = pd.read_csv(dff.REPO_ROOT / "outputs" / "hcc-discovery-v0.1" / "cohort_manifest.csv")
+    run_id = new_run_id()
+    networks = rk.load_networks(cfg)
+    cand, graph = rk.rank_candidates(de, pb_df, pw, cfg, run_id,
+                                     networks=networks, cohort=cohort)
+    out, graph_out = rk.write_candidates(cand, graph, cfg)
+    tiers = cand["tier"].value_counts().to_dict() if not cand.empty else {}
+    log_run("11 target ranking", {"config": str(config)},
+            {"candidates": len(cand), **{f"tier_{k}": v for k, v in tiers.items()}},
+            [out, graph_out], tracking_uri="./mlruns", experiment="hcc-discovery-v0.1")
+    console.print(f"[green]candidates={len(cand)} tiers={tiers} -> {out}[/green]")
+
+
+@validate_app.command("run")
+def validate_run(
+    config: Path = typer.Option(dff.DEFAULT_CONFIG, "--config"),  # noqa: B008
+    tiers_config: Path = typer.Option(rk.DEFAULT_CONFIG, "--tiers-config"),  # noqa: B008
+):
+    """Validate top targets in GSE326201 and fill replicate_in (ticket 12)."""
+    import pandas as pd
+
+    cfg = dff.load_de_config(config)
+    tcfg = rk.load_tier_config(tiers_config)
+    out_dir = dff.REPO_ROOT / "outputs" / "hcc-discovery-v0.1"
+    candidates = pd.read_csv(out_dir / "target_candidates.csv")
+    val_de = pd.read_csv(out_dir / "validation" / "differential_expression.csv")
+    run_id = new_run_id()
+    results, stats = va.validate_targets(candidates, val_de, tcfg, run_id)
+    val_out = Path(tcfg["validation_output"])
+    val_out.parent.mkdir(parents=True, exist_ok=True)
+    results.to_csv(val_out, index=False)
+    va.apply_validation_to_candidates(candidates, results, tcfg).to_csv(
+        out_dir / "target_candidates.csv", index=False
+    )
+    discovery = pd.read_csv(out_dir / "differential_expression.csv")
+    va.fill_replicate_in(discovery, results).to_csv(
+        out_dir / "differential_expression.csv", index=False
+    )
+    log_run("12 independent validation", {"cohort": "GSE326201"},
+            {f"validation_{k}": v for k, v in stats.items()}, [val_out],
+            **_mlflow_kwargs(cfg))
+    console.print(f"[green]validation {stats} -> {val_out}[/green]")
+
+
+@report_app.command("build")
+def report_build(
+    output_dir: Path = typer.Option(  # noqa: B008
+        dff.REPO_ROOT / "outputs" / "hcc-discovery-v0.1", "--output-dir"
+    ),
+):
+    """Generate research_report.md from existing outputs."""
+    path = va.write_research_report(output_dir)
+    console.print(f"[green]report -> {path}[/green]")
+
+
+@pipeline_app.command("run")
+def pipeline_run(
+    config: Path = typer.Option(  # noqa: B008
+        dff.REPO_ROOT / "configs" / "scrna" / "pipeline.yaml", "--config"
+    ),
+    force: bool = typer.Option(False, "--force", help="Do not skip existing outputs"),
+):
+    """Chain steps 01-12 in separate processes (low memory)."""
+    cfg = yaml.safe_load(Path(config).read_text("utf-8"))
+    for step in cfg.get("steps", []):
+        name = str(step["name"])
+        targets = [dff.REPO_ROOT / p for p in step.get("skip_if_exists", [])]
+        if not force and targets and all(p.exists() for p in targets):
+            console.print(f"[yellow]skip {name}: outputs exist[/yellow]")
+            continue
+        cmd = [sys.executable, "-m", "omicsops.cli", *step["command"]]
+        console.print(f"[bold]run {name}[/bold]: {' '.join(cmd[3:])}")
+        proc = subprocess.run(cmd, cwd=dff.REPO_ROOT)  # noqa: S603 - config-owned commands
+        if proc.returncode != 0:
+            console.print(f"[red]FAILED {name} (exit {proc.returncode})[/red]")
+            raise typer.Exit(code=1)
+    console.print("[green]pipeline complete[/green]")
+
 
 if __name__ == "__main__":
     app()
