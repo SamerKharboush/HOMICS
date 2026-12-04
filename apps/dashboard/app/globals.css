@@ -1,0 +1,154 @@
+:root {
+  --bg: #0f1419;
+  --panel: #1a2129;
+  --text: #e6edf3;
+  --muted: #9aa7b2;
+  --accent: #4493f8;
+  --border: #2a343d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.banner {
+  background: #3a2d00;
+  color: #ffd866;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  border-bottom: 1px solid #5c4a00;
+}
+
+.header {
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1rem;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.navlink {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.navlink:hover {
+  color: var(--accent);
+}
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin-top: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+code {
+  background: #0b0f13;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.progress {
+  height: 14px;
+  background: #0b0f13;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: #232c35;
+  color: var(--text);
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button.danger {
+  border-color: #a33;
+}
+
+.state-501 {
+  border: 1px dashed #6b5b1a;
+  background: #241f0a;
+  color: #ffd866;
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.error-box {
+  border: 1px solid #a33;
+  background: #2a1414;
+  color: #ffb3b3;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+
+.logs {
+  background: #0b0f13;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+  max-height: 320px;
+  overflow: auto;
+}

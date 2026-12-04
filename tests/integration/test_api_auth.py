@@ -89,3 +89,21 @@ def test_validation_error_envelope(client):
     r = client.post("/api/v1/jobs", json={}, headers=_h(RESEARCHER))
     assert r.status_code == 422
     assert r.json()["error"]["code"] == "validation_error"
+
+
+def test_cors_allows_configured_origin():
+    # ALLOWED_ORIGINS -> Settings.allowed_origins -> CORS middleware.
+    settings = Settings(
+        database_url="sqlite://", auth_tokens=TOKENS,
+        allowed_origins=["http://localhost:3000"],
+    )
+    client = TestClient(create_app(settings))
+    r = client.get("/health/live", headers={"origin": "http://localhost:3000"})
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_cors_defaults_to_wildcard_when_unset():
+    settings = Settings(database_url="sqlite://", auth_tokens=TOKENS)
+    client = TestClient(create_app(settings))
+    r = client.get("/health/live", headers={"origin": "http://anything.example"})
+    assert r.headers.get("access-control-allow-origin") == "*"

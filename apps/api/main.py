@@ -36,8 +36,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     errors.install(app)
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
-                       allow_headers=["*"])
+    # CORS: ALLOWED_ORIGINS env (comma-separated) or "*" for local dev.
+    allow_origins = settings.allowed_origins or ["*"]
+    app.add_middleware(CORSMiddleware, allow_origins=allow_origins,
+                       allow_methods=["*"], allow_headers=["*"])
 
     # Research-use header on every model/target output response.
     @app.middleware("http")

@@ -8,3 +8,5 @@ outputs/
 mlruns/
 *.h5ad
 .env
+apps/dashboard/node_modules/
+apps/dashboard/.next/

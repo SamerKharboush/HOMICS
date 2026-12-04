@@ -1,4 +1,4 @@
-.PHONY: install lint test bench up down validate-cards
+.PHONY: install lint test bench up down validate-cards dashboard
 
 install:
 	uv sync
@@ -8,6 +8,9 @@ lint:
 
 test:
 	uv run pytest -q
+
+dashboard:
+	cd apps/dashboard && npm install && npm run lint && npm test -- --run && npm run build
 
 bench:
 	uv run python scripts/make_comparison_plots.py

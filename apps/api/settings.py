@@ -28,6 +28,12 @@ def _parse_tokens(raw: str | None) -> dict[str, dict]:
     return data
 
 
+def _parse_origins(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    return [o.strip() for o in raw.split(",") if o.strip()]
+
+
 @dataclass
 class Settings:
     """Runtime configuration for the API application."""
@@ -38,6 +44,8 @@ class Settings:
     redis_url: str | None = None
     executor: str = "synchronous"  # "synchronous" | "celery"
     model_cards_dir: Path = REPO_ROOT / "experiments" / "model_cards"
+    # CORS allow-list (comma-separated origins); empty -> "*" for local dev.
+    allowed_origins: list[str] = field(default_factory=list)
     # Pagination DESIGN PARAMETERS (addendum §1.3 J3, §8.5).
     list_page_default: int = 100
     list_page_max: int = 1000
@@ -54,4 +62,5 @@ class Settings:
             model_cards_dir=Path(
                 os.environ.get("HEPATO_MODEL_CARDS_DIR", str(cls.model_cards_dir))
             ),
+            allowed_origins=_parse_origins(os.environ.get("ALLOWED_ORIGINS")),
         )
