@@ -69,19 +69,19 @@ def test_p6_calibration_at_each_horizon(hcc_synth, tmp_path, monkeypatch):
         "features": str(hcc_synth["features"]),
         "cohort_id": "SYNTH",
         "split": {"by": "patient", "outer": 3, "inner": 2, "seed": 0},
-        "eval": {"horizons": [12, 24, 36], "n_boot": 30},
+        "eval": {"horizons": [12, 36, 60], "n_boot": 30},
         "model_card": str(tmp_path / "card.yaml"),
         "oof_output": str(tmp_path / "oof.csv"),
     }
     result = run_experiment(config)
     # Calibration assessed at *each* horizon (SPEC §5.7, §9.1).
-    assert set(result["calibration"]) == {12.0, 24.0, 36.0}
+    assert set(result["calibration"]) == {12.0, 36.0, 60.0}
     for cal in result["calibration"].values():
         assert cal["n"] > 0
         # slope/intercept may be None only if a horizon has no usable data.
         assert "slope" in cal and "intercept" in cal
     # IPCW Brier at each horizon too.
-    assert set(result["ipcw_brier"]) == {12.0, 24.0, 36.0}
+    assert set(result["ipcw_brier"]) == {12.0, 36.0, 60.0}
 
 
 def test_p6_c_index_above_chance(hcc_synth, tmp_path, monkeypatch):

@@ -6,6 +6,7 @@ worker threads, so tests poll the job resource to a terminal state.
 from __future__ import annotations
 
 import time
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
@@ -73,10 +74,21 @@ def _poll(client, job_id, terminal=("succeeded", "failed", "cancelled"), timeout
 
 
 def _submit(client, kind, **params):
+    h = _h()
+    h["Idempotency-Key"] = uuid.uuid4().hex
     r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": kind, "params": params},
-                    headers=_h())
+                    headers=h)
     assert r.status_code == 201, r.text
     return r.json()
+
+
+def test_missing_idempotency_key_is_400(client):
+    r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "test.progress"},
+                    headers=_h())
+    assert r.status_code == 400
+    err = r.json()["error"]
+    assert err["code"] == "idempotency_key_required"
+    assert "message" in err and "details" in err
 
 
 def test_happy_path(client):
@@ -148,6 +160,8 @@ def test_j4_structured_error(client):
     assert err["code"] == "handler_error"
     assert err["job_id"] == job["id"]
     assert "message" in err and "details" in err
+    # The error embedded in the failed job resource also carries job_id (J4).
+    assert final["error"]["job_id"] == job["id"]
 
 
 def test_j5_cancel_idempotent(client):

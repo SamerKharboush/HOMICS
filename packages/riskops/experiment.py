@@ -13,7 +13,7 @@ Config (dict or YAML path) keys::
     time_col: overall_survival_months
     event_col: overall_survival_event
     split: {by: patient|site, outer: 5, inner: 3, seed: 0}
-    eval:  {horizons: [12,24,36], n_boot: 1000, min_subgroup_patients: 20,
+    eval:  {horizons: [12,36,60], n_boot: 1000, min_subgroup_patients: 20,
             min_subgroup_events: 5}
     model: {penaliser: 0.1, min_epv: 10}
     cohort_id: <str>

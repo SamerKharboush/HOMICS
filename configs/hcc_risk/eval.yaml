@@ -2,7 +2,7 @@
 # Every value here is a configurable design parameter, NEVER a result.
 name: hcc-risk-eval
 version: "0.1"
-horizons_months: [12, 24, 36]      # time origin = index_date; death (OS) endpoint
+horizons_months: [12, 36, 60]      # time origin = index_date; death (OS) endpoint (SPEC §5.3)
 n_boot: 1000                          # patient-level bootstrap resamples for 95% CI
 min_subgroup_patients: 20             # below this -> "insufficient"
 min_subgroup_events: 5                # below this -> "insufficient"

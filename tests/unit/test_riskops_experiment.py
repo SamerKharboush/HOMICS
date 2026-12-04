@@ -24,7 +24,7 @@ def test_run_experiment_logs_and_writes_card(hcc_synth, tmp_path, monkeypatch):
         "features": str(hcc_synth["features"]),
         "cohort_id": "SYNTH",
         "split": {"by": "patient", "outer": 3, "inner": 2, "seed": 0},
-        "eval": {"horizons": [12, 24, 36], "n_boot": 50,
+        "eval": {"horizons": [12, 36, 60], "n_boot": 50,
                  "min_subgroup_patients": 20, "min_subgroup_events": 5},
         "model": {"penaliser_candidates": [0.1, 1.0]},
         "model_card": str(tmp_path / "card.yaml"),
@@ -38,7 +38,7 @@ def test_run_experiment_logs_and_writes_card(hcc_synth, tmp_path, monkeypatch):
     assert tracking.exists()
     assert 0.0 <= result["c_index"] <= 1.0
     assert result["n_scored"] > 0
-    assert set(result["ipcw_brier"]) == {12.0, 24.0, 36.0}
+    assert set(result["ipcw_brier"]) == {12.0, 36.0, 60.0}
 
     # Model card exists, is valid, and every metric carries the run id.
     card = yaml.safe_load((tmp_path / "card.yaml").read_text(encoding="utf-8"))

@@ -13,8 +13,9 @@ their pins conflict (addendum §4.2).
 lock with uv:
 
 ```bash
-uv pip compile environments/omics/requirements.in -o environments/omics/requirements.lock
+uv pip compile environments/omics/requirements.in -o environments/omics/requirements.lock --python-version 3.11
 uv pip sync environments/omics/requirements.lock
 ```
 
+A resolved `requirements.lock` (Python 3.11) is committed alongside this file.
 Pinning is documented here, not executed in CI.

@@ -31,8 +31,8 @@ def test_uno_c_in_range():
 
 def test_time_dependent_auc_keys():
     time, event, risk = _data()
-    auc = mt.time_dependent_auc(time, event, risk, (12.0, 24.0, 36.0))
-    assert set(auc) == {12.0, 24.0, 36.0}
+    auc = mt.time_dependent_auc(time, event, risk, (12.0, 36.0, 60.0))
+    assert set(auc) == {12.0, 36.0, 60.0}
     assert all(0.0 <= v <= 1.0 for v in auc.values())
 
 

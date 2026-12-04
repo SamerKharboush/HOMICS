@@ -14,8 +14,9 @@ scvi-tools and the Java toolchain (addendum §4.2).
 lock with uv:
 
 ```bash
-uv pip compile environments/imaging/requirements.in -o environments/imaging/requirements.lock
+uv pip compile environments/imaging/requirements.in -o environments/imaging/requirements.lock --python-version 3.11
 uv pip sync environments/imaging/requirements.lock
 ```
 
+A resolved `requirements.lock` (Python 3.11) is committed alongside this file.
 Pinning is documented here, not executed in CI.

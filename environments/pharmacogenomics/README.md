@@ -20,8 +20,26 @@ scvi-tools / CUDA pins (addendum §4.2).
 lock with uv:
 
 ```bash
-uv pip compile environments/pharmacogenomics/requirements.in -o environments/pharmacogenomics/requirements.lock
+uv pip compile environments/pharmacogenomics/requirements.in -o environments/pharmacogenomics/requirements.lock --python-version 3.11
 uv pip sync environments/pharmacogenomics/requirements.lock
 ```
 
-Pinning is documented here, not executed in CI.
+**Lock not generated (resolution failed on this host).** `uv pip compile
+environments/pharmacogenomics/requirements.in -o
+environments/pharmacogenomics/requirements.lock --python-version 3.11` fails
+because `pysam` (pulled in by `aldy`) has no prebuilt wheel for this platform
+and must build from source, which needs a C toolchain/HTSlib headers absent
+here. Exact error:
+
+```
+error: Failed to download and build `aldy==4.8.3`
+  cause: Failed to install requirements from `build-system.requires`
+  cause: Failed to build `pysam==0.24.1`
+  cause: The build backend returned an error
+  cause: Call to `setuptools.build_meta:__legacy__.get_requires_for_build_wheel` failed (exit code: 1)
+         FileNotFoundError: [WinError 2] The system cannot find the file specified
+```
+
+Generate the lock on a Linux host with a C compiler and HTSlib available (or add
+`--only-binary pysam` once a wheel exists). Pinning is documented here, not
+executed in CI.

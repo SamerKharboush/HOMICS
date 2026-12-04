@@ -28,11 +28,38 @@ result.
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from apps.api.errors import ApiError
 from apps.workers.context import JobContext
 from apps.workers.registry import Handler
+
+
+def _fingerprint(paths: list[str]) -> str:
+    """sha256 over each input path and its bytes; identifies a resume's inputs."""
+    h = hashlib.sha256()
+    for p in paths:
+        h.update(str(p).encode("utf-8"))
+        h.update(Path(p).read_bytes())
+    return h.hexdigest()
+
+
+def _resume_outputs_present(ctx: JobContext, fingerprint: str) -> bool:
+    """J6: a resumed run may skip work when the checkpoint matches inputs on disk.
+
+    The checkpoint must record the same input ``fingerprint`` and every recorded
+    output must still exist; otherwise the handler recomputes.
+    """
+    cp = ctx.resume_checkpoint or {}
+    if cp.get("input_fingerprint") != fingerprint:
+        return False
+    recorded = [cp.get(k) for k in ("output", "graph_output", "validation_output",
+                                    "candidates_output", "discovery_output")]
+    recorded = [r for r in recorded if r]
+    if not recorded:
+        return False
+    return all(Path(r).exists() for r in recorded)
 
 
 def _engine_not_available(kind: str) -> Handler:
@@ -79,6 +106,12 @@ def _rank_run(ctx: JobContext) -> None:
     _missing(ctx, {"de": de_path, "pseudobulk": pb_path, "pathway": pw_path,
                    "cohort": cohort_path})
 
+    fingerprint = _fingerprint([de_path, pb_path, pw_path, cohort_path])
+    if _resume_outputs_present(ctx, fingerprint):
+        ctx.report_progress(100, "succeeded")
+        ctx.log("resume: rank outputs present and inputs unchanged; skipping")
+        return
+
     ctx.report_progress(10, "load_tier_config")
     cfg = rk.load_tier_config(config)
 
@@ -108,6 +141,7 @@ def _rank_run(ctx: JobContext) -> None:
         "tier_counts": tiers,
         "output": str(out),
         "graph_output": str(graph_out),
+        "input_fingerprint": fingerprint,
     })
     ctx.report_progress(100, "succeeded")
     ctx.log(f"candidates={len(cand)} tiers={tiers} -> {out}")
@@ -130,6 +164,13 @@ def _validate_run(ctx: JobContext) -> None:
     discovery_path = params.get("discovery_de") or str(rk.DEFAULT_DE)
     _missing(ctx, {"candidates": candidates_path, "validation_de": val_de_path,
                    "discovery_de": discovery_path})
+
+    fingerprint = _fingerprint([candidates_path, val_de_path, discovery_path,
+                                tiers_config])
+    if _resume_outputs_present(ctx, fingerprint):
+        ctx.report_progress(100, "succeeded")
+        ctx.log("resume: validate outputs present and inputs unchanged; skipping")
+        return
 
     ctx.report_progress(15, "load_tier_config")
     tcfg = rk.load_tier_config(tiers_config)
@@ -158,6 +199,7 @@ def _validate_run(ctx: JobContext) -> None:
         "validation_output": str(val_out),
         "candidates_output": candidates_path,
         "discovery_output": discovery_path,
+        "input_fingerprint": fingerprint,
     })
     ctx.report_progress(100, "succeeded")
     ctx.log(f"validation {stats} -> {val_out}")

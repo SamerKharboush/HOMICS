@@ -123,7 +123,7 @@ def test_rank_handler_succeeds(client, tmp_path):
         "/api/v1/jobs",
         json={"project_id": "p1", "kind": "p4.rank.run",
               "params": {"config": config, **inputs}},
-        headers=_h(),
+        headers={**_h(), "Idempotency-Key": "rank-ok"},
     )
     assert r.status_code == 201, r.text
     job = _poll(client, r.json()["id"])
@@ -144,12 +144,14 @@ def test_rank_handler_missing_artifact(client, tmp_path):
         "/api/v1/jobs",
         json={"project_id": "p1", "kind": "p4.rank.run",
               "params": {"config": config, **inputs}},
-        headers=_h(),
+        headers={**_h(), "Idempotency-Key": "rank-missing"},
     )
     job = _poll(client, r.json()["id"])
     assert job["state"] == "failed"
     err = client.get(f"/api/v1/jobs/{job['id']}/error", headers=_h()).json()["error"]
     assert err["code"] == "missing_input_artifact"
+    assert err["job_id"] == job["id"]
+    assert job["error"]["job_id"] == job["id"]
     assert inputs["de"] in err["details"]["missing"]
     assert not (tmp_path / "target_candidates.csv").exists()
 
@@ -192,7 +194,7 @@ def test_validate_handler_succeeds(client, tmp_path):
         json={"project_id": "p1", "kind": "p4.validate.run",
               "params": {"tiers_config": config, "candidates": candidates,
                          "validation_de": str(val_de), "discovery_de": str(discovery)}},
-        headers=_h(),
+        headers={**_h(), "Idempotency-Key": "val-ok"},
     )
     assert r.status_code == 201, r.text
     job = _poll(client, r.json()["id"])
@@ -212,10 +214,73 @@ def test_validate_handler_missing_artifact(client, tmp_path):
                          "candidates": str(tmp_path / "nope.csv"),
                          "validation_de": str(tmp_path / "nope2.csv"),
                          "discovery_de": str(tmp_path / "nope3.csv")}},
-        headers=_h(),
+        headers={**_h(), "Idempotency-Key": "val-missing"},
     )
     job = _poll(client, r.json()["id"])
     assert job["state"] == "failed"
     err = client.get(f"/api/v1/jobs/{job['id']}/error", headers=_h()).json()["error"]
     assert err["code"] == "missing_input_artifact"
+    assert err["job_id"] == job["id"]
+    assert job["error"]["job_id"] == job["id"]
     assert str(tmp_path / "nope.csv") in err["details"]["missing"]
+
+
+def test_resume_skips_when_checkpoint_matches(client, tmp_path, monkeypatch):
+    # J6 skip branch: a resumed run whose checkpoint fingerprint matches the
+    # inputs on disk and whose outputs still exist must NOT recompute.
+    from targetops.ranking import rank as rk
+
+    inputs = _write_inputs(tmp_path)
+    config = _write_tiers_config(tmp_path)
+    params = {"config": config, **inputs}
+    r = client.post("/api/v1/jobs",
+                    json={"project_id": "p1", "kind": "p4.rank.run", "params": params},
+                    headers={**_h(), "Idempotency-Key": "j6-skip-1"})
+    first = _poll(client, r.json()["id"])
+    assert first["state"] == "succeeded", first
+
+    # Any recompute raises -> the job would fail; success proves the skip.
+    monkeypatch.setattr(rk, "rank_candidates",
+                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("recomputed")))
+
+    state = client.app.state.appstate
+    resumed = state.store.create_job("p1", "p4.rank.run", params,
+                                     resumed_from=first["id"], checkpoint=first["checkpoint"])
+    state.executor.submit(resumed["id"])
+    job = _poll(client, resumed["id"])
+    assert job["state"] == "succeeded", job
+    assert job["resumed_from"] == first["id"]
+
+
+def test_resume_recomputes_when_fingerprint_differs(client, tmp_path, monkeypatch):
+    # J6 recompute branch: a checkpoint whose input fingerprint does not match
+    # the inputs on disk must recompute (rank_candidates called exactly once).
+    from targetops.ranking import rank as rk
+
+    inputs = _write_inputs(tmp_path)
+    config = _write_tiers_config(tmp_path)
+    params = {"config": config, **inputs}
+    r = client.post("/api/v1/jobs",
+                    json={"project_id": "p1", "kind": "p4.rank.run", "params": params},
+                    headers={**_h(), "Idempotency-Key": "j6-recompute-1"})
+    first = _poll(client, r.json()["id"])
+    assert first["state"] == "succeeded", first
+
+    calls = {"n": 0}
+    real = rk.rank_candidates
+
+    def _counting(*a, **k):
+        calls["n"] += 1
+        return real(*a, **k)
+
+    monkeypatch.setattr(rk, "rank_candidates", _counting)
+
+    stale = dict(first["checkpoint"])
+    stale["input_fingerprint"] = "stale-fingerprint"
+    state = client.app.state.appstate
+    resumed = state.store.create_job("p1", "p4.rank.run", params,
+                                     resumed_from=first["id"], checkpoint=stale)
+    state.executor.submit(resumed["id"])
+    job = _poll(client, resumed["id"])
+    assert job["state"] == "succeeded", job
+    assert calls["n"] == 1

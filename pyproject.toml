@@ -31,6 +31,7 @@ dependencies = [
     "lifelines>=0.30.3",
     "pydicom>=3.0.2",
     "scikit-survival>=0.28.0",
+    "celery[redis]>=5.6.3",
 ]
 
 [project.scripts]

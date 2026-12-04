@@ -12,7 +12,12 @@ from apps.api.auth import Principal, authenticate, get_settings, require_project
 from apps.api.db import JobStore
 from apps.api.deps import get_executor, get_store
 from apps.api.errors import ApiError, EngineNotAvailable, Forbidden
-from apps.api.routers.jobs import _owned_job, _public_job, _research_header
+from apps.api.routers.jobs import (
+    _owned_job,
+    _public_job,
+    _research_header,
+    require_idempotency_key,
+)
 from apps.api.settings import Settings
 from apps.workers.executors import Executor
 
@@ -55,6 +60,7 @@ def scrna_jobs(
     require_project_access(project_id, principal)
     # Default the scRNA job kind to the first P4 stage when unspecified.
     kind = body.get("kind") or "p4.cohort.build"
+    require_idempotency_key(idempotency_key)
     params = body.get("params") or {}
     job = store.create_job(project_id, kind, params, idempotency_key=idempotency_key)
     store.append_audit(principal.sub, principal.role, project_id, "job", "submit",
@@ -102,6 +108,7 @@ def targets_nominate(
         raise ApiError("project_id is required", code="validation_error", status_code=422)
     require_project_access(project_id, principal)
     kind = body.get("kind") or "p4.rank.run"
+    require_idempotency_key(idempotency_key)
     params = body.get("params") or {}
     job = store.create_job(project_id, kind, params, idempotency_key=idempotency_key)
     store.append_audit(principal.sub, principal.role, project_id, "job", "submit",

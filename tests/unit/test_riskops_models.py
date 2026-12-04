@@ -74,7 +74,7 @@ def test_missing_modality_mask():
 def test_predict_survival_shape_and_monotone():
     X, time, event = _frame()
     model = ReferenceCoxModel().fit(X, time, event)
-    surv = model.predict_survival(X, times=[12.0, 24.0, 36.0])
+    surv = model.predict_survival(X, times=[12.0, 36.0, 60.0])
     # shape (n_times, n_patients), probabilities within (0, 1], non-increasing in time.
     assert surv.shape == (3, len(X))
     assert np.all(surv > 0) and np.all(surv <= 1.0)

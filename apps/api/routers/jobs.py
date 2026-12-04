@@ -13,6 +13,18 @@ from apps.workers.executors import Executor
 router = APIRouter(prefix="/api/v1")
 
 
+def require_idempotency_key(idempotency_key: str | None) -> None:
+    """Idempotency-Key is REQUIRED on POST job endpoints (addendum §8.5)."""
+    if not idempotency_key:
+        from apps.api.errors import ApiError
+
+        raise ApiError(
+            "Idempotency-Key header is required on POST job endpoints",
+            code="idempotency_key_required",
+            status_code=400,
+        )
+
+
 def _research_header(response: Response) -> None:
     response.headers["X-Research-Use-Only"] = "true"
 
@@ -41,6 +53,7 @@ def create_job(
         from apps.api.errors import ApiError
 
         raise ApiError("kind is required", code="validation_error", status_code=422)
+    require_idempotency_key(idempotency_key)
     params = body.get("params") or {}
     job = store.create_job(project_id, kind, params, idempotency_key=idempotency_key)
     store.append_audit(principal.sub, principal.role, project_id, "job", "submit",

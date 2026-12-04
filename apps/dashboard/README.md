@@ -17,23 +17,27 @@ treatment selection.
 
    The API reads `AUTH_TOKENS` (JSON object mapping a bearer token to
    `{sub, role, projects}`) and optional `ALLOWED_ORIGINS` (comma-separated
-   CORS allow-list; defaults to `*` for local dev).
+   CORS allow-list; unset fails closed to no cross-origin access, the literal
+   `*` enables any origin). Set `HEPATO_ENV=production` to enforce the §5.4
+   security baseline (auth tokens, explicit CORS allow-list, non-sqlite DB).
 
 2. Configure and run the dashboard:
 
    ```bash
    cd apps/dashboard
    npm install
-   NEXT_PUBLIC_API_BASE=http://localhost:8000 \
-   NEXT_PUBLIC_API_TOKEN=<your-token> \
+   API_BASE=http://localhost:8000 \
+   API_TOKEN=<your-token> \
    npm run dev
    ```
 
    Open http://localhost:3000.
 
-   `NEXT_PUBLIC_API_BASE` defaults to `http://localhost:8000`.
-   `NEXT_PUBLIC_API_TOKEN` is sent as the bearer token; if unset, requests are
-   unauthenticated (the API will answer 401).
+   The browser never holds the token. All requests go through the same-origin
+   proxy `app/api/proxy/[...path]`, which injects `API_TOKEN` as the bearer
+   token server-side and only forwards `/api/v1/` and `/health/` (anything
+   else is 404). `API_BASE` defaults to `http://localhost:8000`; if `API_TOKEN`
+   is unset the proxied requests are unauthenticated (the API answers 401).
 
 ## Scripts
 

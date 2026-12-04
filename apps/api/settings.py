@@ -44,7 +44,12 @@ class Settings:
     redis_url: str | None = None
     executor: str = "synchronous"  # "synchronous" | "celery"
     model_cards_dir: Path = REPO_ROOT / "experiments" / "model_cards"
-    # CORS allow-list (comma-separated origins); empty -> "*" for local dev.
+    # Deployment environment: "development" | "production". In production the app
+    # refuses to start without auth tokens, a non-wildcard CORS allow-list and a
+    # non-sqlite DATABASE_URL (addendum §5.4).
+    hepato_env: str = "development"
+    # CORS allow-list (comma-separated origins). Empty -> no cross-origin access
+    # (fail closed); the literal "*" enables any origin.
     allowed_origins: list[str] = field(default_factory=list)
     # Pagination DESIGN PARAMETERS (addendum §1.3 J3, §8.5).
     list_page_default: int = 100
@@ -62,5 +67,6 @@ class Settings:
             model_cards_dir=Path(
                 os.environ.get("HEPATO_MODEL_CARDS_DIR", str(cls.model_cards_dir))
             ),
+            hepato_env=os.environ.get("HEPATO_ENV", "development"),
             allowed_origins=_parse_origins(os.environ.get("ALLOWED_ORIGINS")),
         )

@@ -56,14 +56,14 @@ def test_viewer_post_forbidden(client):
 
 def test_researcher_can_create_job_in_own_project(client):
     r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
-                    headers=_h(RESEARCHER))
+                    headers={**_h(RESEARCHER), "Idempotency-Key": "r1"})
     assert r.status_code == 201
 
 
 def test_cross_project_job_is_404(client):
     # Researcher (p1) submits a job in p1, outsider (p2) must get 404 (J7).
     created = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
-                          headers=_h(RESEARCHER)).json()
+                          headers={**_h(RESEARCHER), "Idempotency-Key": "r2"}).json()
     r = client.get(f"/api/v1/jobs/{created['id']}", headers=_h(OUTSIDER))
     assert r.status_code == 404
 
@@ -102,8 +102,51 @@ def test_cors_allows_configured_origin():
     assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
 
 
-def test_cors_defaults_to_wildcard_when_unset():
+def test_cors_fails_closed_when_unset():
+    # ALLOWED_ORIGINS unset -> no CORS middleware -> no cross-origin access.
     settings = Settings(database_url="sqlite://", auth_tokens=TOKENS)
     client = TestClient(create_app(settings))
     r = client.get("/health/live", headers={"origin": "http://anything.example"})
+    assert r.headers.get("access-control-allow-origin") is None
+
+
+def test_cors_wildcard_only_when_literal_star():
+    settings = Settings(
+        database_url="sqlite://", auth_tokens=TOKENS, allowed_origins=["*"]
+    )
+    client = TestClient(create_app(settings))
+    r = client.get("/health/live", headers={"origin": "http://anything.example"})
     assert r.headers.get("access-control-allow-origin") == "*"
+
+
+def test_production_refuses_without_auth_tokens():
+    settings = Settings(
+        hepato_env="production",
+        database_url="postgresql://u:p@localhost/db",
+        auth_tokens={},
+        allowed_origins=["http://localhost:3000"],
+    )
+    with pytest.raises(RuntimeError, match="AUTH_TOKENS"):
+        create_app(settings)
+
+
+def test_production_refuses_wildcard_cors():
+    settings = Settings(
+        hepato_env="production",
+        database_url="postgresql://u:p@localhost/db",
+        auth_tokens=TOKENS,
+        allowed_origins=["*"],
+    )
+    with pytest.raises(RuntimeError, match="ALLOWED_ORIGINS"):
+        create_app(settings)
+
+
+def test_production_refuses_sqlite_database():
+    settings = Settings(
+        hepato_env="production",
+        database_url="sqlite://",
+        auth_tokens=TOKENS,
+        allowed_origins=["http://localhost:3000"],
+    )
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        create_app(settings)

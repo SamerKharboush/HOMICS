@@ -1,7 +1,7 @@
 """Survival metrics with IPCW and patient-level bootstrap (SPEC §5.5, addendum §8.4).
 
 C-index (Harrell), Uno's C at a horizon, time-dependent AUC, IPCW Brier at
-12/24/36 months, calibration slope/intercept at a horizon, patient-level
+12/36/60 months, calibration slope/intercept at a horizon, patient-level
 bootstrap 95% CIs, and a subgroup table that reports ``"insufficient"`` below the
 DESIGN PARAMETER minimum group size / event count.
 
@@ -23,7 +23,7 @@ from sksurv.metrics import concordance_index_ipcw, cumulative_dynamic_auc
 from sksurv.util import Surv
 
 # DESIGN PARAMETERS (mirrored in configs/hcc_risk/eval.yaml) -- never results.
-DEFAULT_HORIZONS_MONTHS = (12.0, 24.0, 36.0)
+DEFAULT_HORIZONS_MONTHS = (12.0, 36.0, 60.0)
 DEFAULT_N_BOOT = 1000
 MIN_SUBGROUP_PATIENTS = 20
 MIN_SUBGROUP_EVENTS = 5

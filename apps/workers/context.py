@@ -36,3 +36,8 @@ class JobContext:
 
     def is_cancel_requested(self) -> bool:
         return self._is_cancel_requested(self.job_id)
+
+    @property
+    def resume_checkpoint(self) -> dict | None:
+        """The checkpoint carried over from the job this run resumes (J6)."""
+        return self.start_checkpoint

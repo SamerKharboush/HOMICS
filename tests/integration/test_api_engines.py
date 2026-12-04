@@ -85,12 +85,27 @@ def test_engine_not_available_envelope(client, path):
 
 
 def test_p5_job_handler_engine_not_available(client):
-    r = client.post("/api/v1/pgx/jobs", json={"project_id": "p1"}, headers=_h())
+    r = client.post("/api/v1/pgx/jobs", json={"project_id": "p1"},
+                    headers={**_h(), "Idempotency-Key": "pgx-1"})
     assert r.status_code == 201
     final = _poll(client, r.json()["id"])
     assert final["state"] == "failed"
     err = client.get(f"/api/v1/jobs/{final['id']}/error", headers=_h()).json()["error"]
     assert err["code"] == "engine_not_available"
+    assert err["job_id"] == final["id"]
+    assert final["error"]["job_id"] == final["id"]
+
+
+def test_pgx_job_lookup(client):
+    # Addendum §1.1 GET /pgx/jobs/{id} reuses the generic job with ownership.
+    created = client.post("/api/v1/pgx/jobs", json={"project_id": "p1"},
+                          headers={**_h(), "Idempotency-Key": "pgx-get-1"}).json()
+    r = client.get(f"/api/v1/pgx/jobs/{created['id']}", headers=_h())
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["id"] == created["id"]
+    assert body["kind"] == created["kind"]
+    assert r.headers.get("X-Research-Use-Only") == "true"
 
 
 def test_evidence_list_and_get(client):
@@ -110,7 +125,8 @@ def test_evidence_namespace_filter(client):
 
 def test_audit_trail_written(client):
     # A job submit is a write -> must append an audit record.
-    client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"}, headers=_h())
+    client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
+                headers={**_h(), "Idempotency-Key": "audit-1"})
     r = client.get("/api/v1/audits", headers=_h()).json()
     actions = [a["action"] for a in r["items"]]
     assert "submit" in actions

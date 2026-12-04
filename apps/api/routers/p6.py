@@ -13,7 +13,7 @@ from apps.api.auth import Principal, authenticate, require_project_access
 from apps.api.db import JobStore
 from apps.api.deps import get_executor, get_store
 from apps.api.errors import ApiError, EngineNotAvailable, Forbidden
-from apps.api.routers.jobs import _public_job, _research_header
+from apps.api.routers.jobs import _public_job, _research_header, require_idempotency_key
 from apps.workers.executors import Executor
 
 router = APIRouter(prefix="/api/v1")
@@ -28,6 +28,7 @@ def _create_job(body: dict, default_kind: str, area: str, principal: Principal,
         raise ApiError("project_id is required", code="validation_error", status_code=422)
     require_project_access(project_id, principal)
     kind = body.get("kind") or default_kind
+    require_idempotency_key(idempotency_key)
     job = store.create_job(project_id, kind, body.get("params") or {},
                            idempotency_key=idempotency_key)
     store.append_audit(principal.sub, principal.role, project_id, "job", "submit",

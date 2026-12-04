@@ -6,11 +6,12 @@ afterEach(() => {
 });
 
 function mockFetch(status: number, body: unknown) {
-  const fn = vi.fn(async () =>
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { "content-type": "application/json" },
-    }),
+  const fn = vi.fn(
+    async (_url: RequestInfo, _init?: RequestInit) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      }),
   );
   vi.stubGlobal("fetch", fn);
   return fn;
@@ -50,7 +51,7 @@ describe("api client error-envelope parsing", () => {
     await expect(api.job("job_1")).resolves.toMatchObject({ id: "job_1" });
   });
 
-  it("sends the bearer token from the environment", async () => {
+  it("routes through the same-origin proxy with no client token", async () => {
     const fn = vi.fn(async (_url: RequestInfo, _init?: RequestInit) =>
       new Response(JSON.stringify({ items: [], next_cursor: null }), {
         status: 200,
@@ -62,8 +63,18 @@ describe("api client error-envelope parsing", () => {
     const call = fn.mock.calls[0][0] as string;
     const init = fn.mock.calls[0][1] as RequestInit;
     const headers = new Headers(init.headers);
-    // Token is empty in tests unless NEXT_PUBLIC_API_TOKEN is set; header may be absent.
-    expect(call).toContain("/api/v1/jobs");
+    // Same-origin proxy path; the bearer token is injected server-side, never here.
+    expect(call).toContain("/api/proxy/api/v1/jobs");
+    expect(headers.get("authorization")).toBeNull();
     expect(headers.get("content-type")).toBeNull(); // GET has no body
+  });
+
+  it("defaults a fresh Idempotency-Key UUID on createJob", async () => {
+    const fn = mockFetch(201, { id: "job_1", state: "queued" });
+    await api.createJob({ project_id: "p1", kind: "p4.rank.run" });
+    const init = fn.mock.calls[0][1] as RequestInit;
+    const headers = new Headers(init.headers);
+    const key = headers.get("idempotency-key");
+    expect(key).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

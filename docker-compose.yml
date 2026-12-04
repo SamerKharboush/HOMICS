@@ -72,8 +72,30 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      HEPATO_ENV: ${HEPATO_ENV}
+      AUTH_TOKENS: ${AUTH_TOKENS}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
     ports:
       - "${API_PORT}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health/live').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/dashboard.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Server-side only: the proxy injects API_TOKEN; the browser never sees it.
+      API_BASE: http://api:8000
+      API_TOKEN: ${API_TOKEN}
+    ports:
+      - "${DASHBOARD_PORT}:3000"
 
   worker:
     build:

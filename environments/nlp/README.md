@@ -13,8 +13,9 @@ pins (addendum §4.2).
 lock with uv:
 
 ```bash
-uv pip compile environments/nlp/requirements.in -o environments/nlp/requirements.lock
+uv pip compile environments/nlp/requirements.in -o environments/nlp/requirements.lock --python-version 3.11
 uv pip sync environments/nlp/requirements.lock
 ```
 
+A resolved `requirements.lock` (Python 3.11) is committed alongside this file.
 Pinning is documented here, not executed in CI.

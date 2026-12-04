@@ -1,12 +1,10 @@
 // Typed client for the HepatoOmics API (apps/api, addendum §8.5).
-// Bearer token from NEXT_PUBLIC_API_TOKEN, base from NEXT_PUBLIC_API_BASE.
+// Requests go through the same-origin proxy (app/api/proxy/[...path]); the proxy
+// injects the server-only bearer token, so no token ever reaches the browser.
 // Every non-2xx response is parsed into an ApiError carrying the structured
 // error envelope: { error: { code, message, details, job_id? } }.
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") ?? "http://localhost:8000";
-
-const TOKEN = process.env.NEXT_PUBLIC_API_TOKEN ?? "";
+const PROXY = "/api/proxy";
 
 export interface ErrorBody {
   code: string;
@@ -140,11 +138,10 @@ export interface AuditRecord {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (TOKEN) headers.set("authorization", `Bearer ${TOKEN}`);
   if (init.body && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const res = await fetch(`${PROXY}${path}`, { ...init, headers });
   if (!res.ok) {
     let body: ErrorBody = {
       code: "http_error",
@@ -188,7 +185,8 @@ export const api = {
     request<Job>("/api/v1/jobs", {
       method: "POST",
       body: JSON.stringify(body),
-      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+      // Idempotency-Key is REQUIRED (addendum §8.5); default to a fresh UUID.
+      headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
     }),
 
   // -- evidence ----------------------------------------------------------
