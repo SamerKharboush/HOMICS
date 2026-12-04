@@ -1,0 +1,14 @@
+# P5 pharmacogene panel (addendum §7, blueprint §3.4).
+# Frozen source of truth: pharmacogenomics.panel.PGX_PANEL.
+# This file must match that tuple exactly; load_panel() asserts it.
+genes:
+  - CYP2C19
+  - CYP2C9
+  - CYP2D6
+  - CYP3A5
+  - DPYD
+  - TPMT
+  - NUDT15
+  - SLCO1B1
+  - UGT1A1
+  - VKORC1

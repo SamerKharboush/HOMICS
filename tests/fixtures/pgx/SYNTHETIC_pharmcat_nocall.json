@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"gene": "CYP2D6", "sample_id": "S1", "diplotype": "*1/*1", "copy_number": 2, "sv": false},
+    {"gene": "CYP2C19", "sample_id": "S1", "no_call": true}
+  ]
+}

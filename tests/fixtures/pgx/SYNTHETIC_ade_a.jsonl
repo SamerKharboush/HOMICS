@@ -1,0 +1,2 @@
+{"doc_id": "D1", "spans": [{"label": "DRUG", "start": 0, "end": 3, "text": "asp"}, {"label": "DRUG", "start": 10, "end": 12, "text": "zz"}], "relations": [], "annotator": "annA", "guideline_version": "SYNTHETIC"}
+{"doc_id": "D2", "spans": [{"label": "ADVERSE_EVENT", "start": 5, "end": 9, "text": "rash"}], "relations": [], "annotator": "annA", "guideline_version": "SYNTHETIC"}

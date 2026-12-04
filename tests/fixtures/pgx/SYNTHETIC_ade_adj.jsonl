@@ -1,0 +1,1 @@
+{"doc_id": "D1", "spans": [{"label": "DRUG", "start": 0, "end": 3, "text": "asp"}, {"label": "DRUG", "start": 10, "end": 12, "text": "zz"}, {"label": "DRUG", "start": 5, "end": 7, "text": "yy"}], "relations": [], "annotator": "annC", "guideline_version": "SYNTHETIC"}

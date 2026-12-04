@@ -50,6 +50,8 @@ packages = [
     "packages/targetops",
     "packages/modelcards",
     "packages/evidencegraph",
+    "packages/pharmacogenomics",
+    "packages/pharmacovigilance",
     "apps",
 ]
 

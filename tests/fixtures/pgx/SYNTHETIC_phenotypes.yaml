@@ -1,0 +1,22 @@
+# SYNTHETIC — invented test values ONLY. Never use for a real analysis and
+# never report as a finding. The production table is obtained from CPIC; see
+# configs/pgx/README.md. Values here exist purely to exercise the translator.
+name: CPIC
+version: "9.9.9-SYNTHETIC"
+genes:
+  CYP2D6:
+    activity:
+      "*1": 1.0
+      "*2": 1.0
+      "*4": 0.0
+      "*10": 0.25
+    ranges:
+      - {min: 2.5, phenotype: Ultrarapid Metabolizer}
+      - {min: 1.5, max: 2.49, phenotype: Normal Metabolizer}
+      - {min: 0.5, max: 1.49, phenotype: Intermediate Metabolizer}
+      - {min: 0.0, max: 0.49, phenotype: Poor Metabolizer}
+  TPMT:
+    explicit:
+      "*1/*1": Normal Metabolizer
+      "*1/*2": Intermediate Metabolizer
+      "*2/*2": Poor Metabolizer

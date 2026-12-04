@@ -1,0 +1,8 @@
+# SYNTHETIC — invented case-level rows ONLY. drug/exposure and event columns.
+drug,event
+yes,yes
+yes,yes
+yes,no
+no,yes
+no,no
+no,no
