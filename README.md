@@ -15,6 +15,9 @@ uv run pytest -q
 uv run hepato pipeline run --config configs/scrna/pipeline.yaml
 ```
 
+Governance and spec: `docs/spec/SPEC-v1.2-addendum.md` (addendum to the frozen
+`docs/spec/SPEC.md`), `DATA_GOVERNANCE.md`, `THIRD_PARTY_NOTICES.md`.
+
 The pipeline chains tickets 01–12: catalog/checksums, cohort QC, scVI
 integration, annotation, patient-level pseudobulk, PyDESeq2 DE, decoupler +
 GSEApy activity, evidence-tiered ranking, and independent validation in
