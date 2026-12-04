@@ -1,0 +1,176 @@
+"""P4 job handlers (addendum §1.3, §8.5).
+
+A handler delegates to an existing ``omicsops``/``targetops`` callable **only**
+where a clean ``callable(job_context)`` entry point exists. Two stages have one
+and are wired to mirror their ``hepato`` CLI commands over on-disk artifacts:
+
+- ``p4.rank.run``     -> ``rank_run`` (ticket 11): load tier config, read the DE
+  csv / pseudobulk parquet / pathway csv / cohort manifest, ``load_networks`` +
+  ``rank_candidates``, ``write_candidates``.
+- ``p4.validate.run`` -> ``validate_run`` (ticket 12): ``validate_targets`` over
+  the discovery candidates + validation DE, then write the validation results,
+  the re-tiered candidates and the discovery ``replicate_in`` column.
+
+Input paths come from job ``params`` (``config``/``de``/``pb``/``pw``/``cohort``
+for rank; ``config``/``tiers_config``/``candidates``/``validation_de``/
+``discovery_de`` for validate), defaulting to the same ``rk.DEFAULT_*`` paths the
+CLI uses. A missing input artifact fails the job with structured code
+``missing_input_artifact`` (it never "succeeds" ranking nothing). Network /
+external-evidence behaviour is exactly the CLI's — ``rank_candidates`` is called
+with ``networks`` only (no ``external``), so Open Targets / HPA / PubMed are
+reached only as the CLI reaches them, and disabled cleanly by config.
+
+The remaining P4 stages (cohort build, QC, scVI, annotation, pseudobulk, DE,
+pathways) are driven by the Typer CLI over ``.h5ad``/parquet/csv intermediates and
+take DataFrames, not a job context — there is no clean in-process callable, so
+they raise a structured ``engine_not_available`` error rather than fabricate a
+result.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from apps.api.errors import ApiError
+from apps.workers.context import JobContext
+from apps.workers.registry import Handler
+
+
+def _engine_not_available(kind: str) -> Handler:
+    def _handler(ctx: JobContext) -> None:
+        from apps.api.errors import EngineNotAvailable
+
+        ctx.log(f"P4 stage {kind!r} has no clean in-process callable")
+        raise EngineNotAvailable(
+            f"P4 stage {kind!r} is not available in-process; run it via the hepato CLI",
+            details={"kind": kind},
+            job_id=ctx.job_id,
+        )
+
+    return _handler
+
+
+def _missing(ctx: JobContext, required: dict[str, str]) -> None:
+    """Fail the job (missing_input_artifact) when any required path is absent."""
+    missing = [path for path in required.values() if not Path(path).exists()]
+    if missing:
+        ctx.log(f"missing input artifacts: {missing}")
+        raise ApiError(
+            "missing input artifacts",
+            code="missing_input_artifact",
+            details={"missing": missing},
+            job_id=ctx.job_id,
+        )
+
+
+def _rank_run(ctx: JobContext) -> None:
+    """Real P4 handler: evidence-tiered target ranking (mirrors ``rank_run``)."""
+    import pandas as pd
+    from targetops.provenance import new_run_id
+    from targetops.ranking import rank as rk
+
+    params = ctx.params
+    config = params.get("config") or str(rk.DEFAULT_CONFIG)
+    de_path = params.get("de") or str(rk.DEFAULT_DE)
+    pb_path = params.get("pb") or str(rk.DEFAULT_PB)
+    pw_path = params.get("pw") or str(rk.DEFAULT_PW)
+    cohort_path = params.get("cohort") or str(
+        rk.REPO_ROOT / "outputs" / "hcc-discovery-v0.1" / "cohort_manifest.csv"
+    )
+    _missing(ctx, {"de": de_path, "pseudobulk": pb_path, "pathway": pw_path,
+                   "cohort": cohort_path})
+
+    ctx.report_progress(10, "load_tier_config")
+    cfg = rk.load_tier_config(config)
+
+    ctx.report_progress(25, "read_inputs")
+    de = pd.read_csv(de_path)
+    pb_df = pd.read_parquet(pb_path)
+    pw = pd.read_csv(pw_path)
+    cohort = pd.read_csv(cohort_path)
+    ctx.log(f"loaded de={len(de)} pseudobulk={len(pb_df)} pathway={len(pw)} "
+            f"cohort={len(cohort)}")
+
+    ctx.report_progress(40, "load_networks")
+    networks = rk.load_networks(cfg)
+
+    ctx.report_progress(55, "rank_candidates")
+    run_id = new_run_id()
+    cand, graph = rk.rank_candidates(
+        de, pb_df, pw, cfg, run_id, networks=networks, cohort=cohort
+    )
+
+    ctx.report_progress(80, "write_candidates")
+    out, graph_out = rk.write_candidates(cand, graph, cfg)
+    tiers = cand["tier"].value_counts().to_dict() if not cand.empty else {}
+    ctx.checkpoint({
+        "stage": "rank",
+        "candidates": len(cand),
+        "tier_counts": tiers,
+        "output": str(out),
+        "graph_output": str(graph_out),
+    })
+    ctx.report_progress(100, "succeeded")
+    ctx.log(f"candidates={len(cand)} tiers={tiers} -> {out}")
+
+
+def _validate_run(ctx: JobContext) -> None:
+    """Real P4 handler: independent validation (mirrors ``validate_run``)."""
+    import pandas as pd
+    from targetops.provenance import new_run_id
+    from targetops.ranking import rank as rk
+    from targetops.ranking import validate as va
+
+    params = ctx.params
+    out_dir = rk.REPO_ROOT / "outputs" / "hcc-discovery-v0.1"
+    tiers_config = params.get("tiers_config") or str(rk.DEFAULT_CONFIG)
+    candidates_path = params.get("candidates") or str(rk.DEFAULT_OUT)
+    val_de_path = params.get("validation_de") or str(
+        out_dir / "validation" / "differential_expression.csv"
+    )
+    discovery_path = params.get("discovery_de") or str(rk.DEFAULT_DE)
+    _missing(ctx, {"candidates": candidates_path, "validation_de": val_de_path,
+                   "discovery_de": discovery_path})
+
+    ctx.report_progress(15, "load_tier_config")
+    tcfg = rk.load_tier_config(tiers_config)
+
+    ctx.report_progress(30, "read_inputs")
+    candidates = pd.read_csv(candidates_path)
+    val_de = pd.read_csv(val_de_path)
+    discovery = pd.read_csv(discovery_path)
+
+    ctx.report_progress(50, "validate_targets")
+    run_id = new_run_id()
+    results, stats = va.validate_targets(candidates, val_de, tcfg, run_id)
+
+    ctx.report_progress(75, "write_results")
+    val_out = Path(tcfg["validation_output"])
+    val_out.parent.mkdir(parents=True, exist_ok=True)
+    results.to_csv(val_out, index=False)
+    va.apply_validation_to_candidates(candidates, results, tcfg).to_csv(
+        candidates_path, index=False
+    )
+    va.fill_replicate_in(discovery, results).to_csv(discovery_path, index=False)
+
+    ctx.checkpoint({
+        "stage": "validate",
+        "stats": stats,
+        "validation_output": str(val_out),
+        "candidates_output": candidates_path,
+        "discovery_output": discovery_path,
+    })
+    ctx.report_progress(100, "succeeded")
+    ctx.log(f"validation {stats} -> {val_out}")
+
+
+def p4_handler(kind: str) -> Handler:
+    """Return the handler for a P4 stage kind.
+
+    ``p4.rank.run`` and ``p4.validate.run`` have clean callables and are wired for
+    real; every other stage is honestly ``engine_not_available``.
+    """
+    if kind == "p4.rank.run":
+        return _rank_run
+    if kind == "p4.validate.run":
+        return _validate_run
+    return _engine_not_available(kind)
