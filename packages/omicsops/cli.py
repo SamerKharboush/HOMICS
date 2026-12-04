@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 import typer
 import yaml
+from modelcards.card import load_model_card
 from rich.console import Console
 from targetops.differential import de as dff
 from targetops.pathways import activity as pa
@@ -45,7 +46,9 @@ validate_app = typer.Typer(help="Independent validation", no_args_is_help=True)
 report_app = typer.Typer(help="Research report", no_args_is_help=True)
 pipeline_app = typer.Typer(help="Full v0.1 pipeline", no_args_is_help=True)
 catalog_app = typer.Typer(help="Dataset catalog", no_args_is_help=True)
+model_card_app = typer.Typer(help="Model cards", no_args_is_help=True)
 app.add_typer(catalog_app, name="catalog")
+app.add_typer(model_card_app, name="model-card")
 app.add_typer(data_app, name="data")
 app.add_typer(cohort_app, name="cohort")
 app.add_typer(qc_app, name="qc")
@@ -75,6 +78,20 @@ def catalog_validate(
             console.print(f"  [yellow]{d.verification_note}[/yellow]")
     path = catalog.write_dataset_card(m, card_out)
     console.print(f"[green]manifest OK; dataset card ->[/green] {path}")
+
+
+@model_card_app.command("validate")
+def model_card_validate(path: Path):
+    """Validate a model card against the addendum §2.2 schema; exit 1 on failure."""
+    try:
+        card = load_model_card(path)
+    except Exception as exc:  # noqa: BLE001 - surface any failure as non-zero exit
+        console.print(f"[red]invalid model card {path}:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+    console.print(
+        f"[green]{card.name} {card.version}[/green] engine={card.engine} "
+        f"split={card.split_protocol} metrics={len(card.metrics)}"
+    )
 
 
 @data_app.command("download")

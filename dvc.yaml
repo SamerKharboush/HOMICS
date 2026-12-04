@@ -1,0 +1,143 @@
+# DVC pipeline skeleton for the existing P4 HCC Single-Cell Discovery v0.1
+# pipeline (SPEC v1.2 addendum §2.1; SPEC §8 "Data versioning: DVC").
+#
+# Commands and outputs are taken verbatim from configs/scrna/pipeline.yaml --
+# no invented stages or outputs. Each stage mirrors one pipeline step so the
+# frozen inputs and versioned configs reproduce the atlas and nomination.
+#
+# `dvc repro` runs the chain; already-frozen inputs are never re-downloaded.
+stages:
+  catalog_validate:
+    cmd: hepato catalog validate
+    deps:
+      - datasets/manifests/hcc_discovery_v0.1.yaml
+    outs:
+      - outputs/hcc-discovery-v0.1/dataset_card.yaml
+
+  data_verify:
+    cmd: hepato data verify
+    # checksums.csv is git-tracked frozen input: a dependency, never a DVC output.
+    deps:
+      - datasets/manifests/hcc_discovery_v0.1.yaml
+      - datasets/manifests/checksums.csv
+
+  cohort_build:
+    cmd: hepato cohort build --accession GSE151530
+    deps:
+      - configs/scrna/datasets.yaml
+    outs:
+      - outputs/hcc-discovery-v0.1/cohort_manifest.csv
+
+  cohort_filter:
+    cmd: hepato cohort filter
+    deps:
+      - configs/scrna/filters.yaml
+      - outputs/hcc-discovery-v0.1/cohort_manifest.csv
+    outs:
+      - outputs/hcc-discovery-v0.1/filter_report.csv
+
+  qc_run:
+    cmd: hepato qc run --accession GSE151530
+    deps:
+      - configs/scrna/qc.yaml
+      - outputs/hcc-discovery-v0.1/cohort_manifest.csv
+    outs:
+      - outputs/hcc-discovery-v0.1/qc_annotated.h5ad
+
+  integrate_scvi:
+    cmd: hepato integrate scvi --h5ad outputs/hcc-discovery-v0.1/qc_annotated.h5ad
+    deps:
+      - configs/scrna/scvi.yaml
+      - outputs/hcc-discovery-v0.1/qc_annotated.h5ad
+    outs:
+      - outputs/hcc-discovery-v0.1/integrated_atlas.h5ad
+
+  annotate_run:
+    cmd: hepato annotate run --h5ad outputs/hcc-discovery-v0.1/integrated_atlas.h5ad --counts-h5ad outputs/hcc-discovery-v0.1/qc_annotated.h5ad
+    deps:
+      - configs/scrna/markers.yaml
+      - outputs/hcc-discovery-v0.1/integrated_atlas.h5ad
+      - outputs/hcc-discovery-v0.1/qc_annotated.h5ad
+    outs:
+      - outputs/hcc-discovery-v0.1/annotated_atlas.h5ad
+
+  pseudobulk_run:
+    cmd: hepato pseudobulk run --h5ad outputs/hcc-discovery-v0.1/annotated_atlas.h5ad
+    deps:
+      - outputs/hcc-discovery-v0.1/annotated_atlas.h5ad
+    outs:
+      - outputs/hcc-discovery-v0.1/pseudobulk_counts.parquet
+
+  de_run:
+    cmd: hepato de run --config configs/scrna/de.yaml
+    deps:
+      - configs/scrna/de.yaml
+      - outputs/hcc-discovery-v0.1/pseudobulk_counts.parquet
+    outs:
+      - outputs/hcc-discovery-v0.1/differential_expression.csv
+
+  pathways_run:
+    cmd: hepato pathways run --config configs/scrna/pathways.yaml
+    deps:
+      - configs/scrna/pathways.yaml
+      - outputs/hcc-discovery-v0.1/differential_expression.csv
+    outs:
+      - outputs/hcc-discovery-v0.1/pathway_activity.csv
+
+  rank_run:
+    cmd: hepato rank run --config configs/targets/tiers.yaml
+    deps:
+      - configs/targets/tiers.yaml
+      - outputs/hcc-discovery-v0.1/differential_expression.csv
+      - outputs/hcc-discovery-v0.1/pseudobulk_counts.parquet
+      - outputs/hcc-discovery-v0.1/pathway_activity.csv
+      - outputs/hcc-discovery-v0.1/cohort_manifest.csv
+    outs:
+      - outputs/hcc-discovery-v0.1/target_candidates.csv
+
+  validation_qc:
+    cmd: hepato qc validation-run --max-cells 30000
+    deps:
+      - configs/scrna/qc.yaml
+    outs:
+      - outputs/hcc-discovery-v0.1/validation/qc_annotated.h5ad
+
+  validation_annotate:
+    cmd: hepato annotate validation-run
+    deps:
+      - outputs/hcc-discovery-v0.1/validation/qc_annotated.h5ad
+    outs:
+      - outputs/hcc-discovery-v0.1/validation/annotated_atlas.h5ad
+
+  validation_pseudobulk:
+    cmd: hepato pseudobulk validation-run
+    deps:
+      - outputs/hcc-discovery-v0.1/validation/annotated_atlas.h5ad
+    outs:
+      - outputs/hcc-discovery-v0.1/validation/pseudobulk_counts.parquet
+
+  validation_de:
+    cmd: hepato de validation-run --config configs/scrna/de.yaml
+    deps:
+      - configs/scrna/de.yaml
+      - outputs/hcc-discovery-v0.1/validation/pseudobulk_counts.parquet
+    outs:
+      - outputs/hcc-discovery-v0.1/validation/differential_expression.csv
+
+  independent_validation:
+    cmd: hepato validate run --config configs/scrna/de.yaml --tiers-config configs/targets/tiers.yaml
+    deps:
+      - configs/scrna/de.yaml
+      - configs/targets/tiers.yaml
+      - outputs/hcc-discovery-v0.1/target_candidates.csv
+      - outputs/hcc-discovery-v0.1/validation/differential_expression.csv
+      - outputs/hcc-discovery-v0.1/differential_expression.csv
+    outs:
+      - outputs/hcc-discovery-v0.1/validation/validation_results.csv
+
+  research_report:
+    cmd: hepato report build --output-dir outputs/hcc-discovery-v0.1
+    deps:
+      - outputs/hcc-discovery-v0.1/validation/validation_results.csv
+    outs:
+      - outputs/hcc-discovery-v0.1/research_report.md

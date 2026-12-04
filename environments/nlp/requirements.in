@@ -1,0 +1,17 @@
+# nlp — biomedical adverse-event NLP environment (SPEC v1.2 addendum §4.2).
+#
+# Carries the GPU stack for P5 ADE NLP: fine-tuned biomedical encoder for
+# NER+RE, plus an LLM verifier. Isolated from omics/imaging because of the
+# transformers/torch pins.
+#
+# Top-level dependencies only. Pin with uv:
+#   uv pip compile environments/nlp/requirements.in -o environments/nlp/requirements.lock
+transformers
+torch
+datasets
+accelerate
+scikit-learn
+seqeval
+pandas
+numpy
+pyyaml

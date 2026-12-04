@@ -1,0 +1,19 @@
+# pharmacogenomics — star-allele calling + PGx environment (addendum §4.2).
+#
+# Carries the Java/HTSlib stack for P5: PharmCAT (Java), Aldy, PyPGx, Cyrius
+# (CYP2D6), bcftools/htslib via pysam. Isolated from omics and imaging because
+# the Java toolchain conflicts with the scvi-tools / CUDA pins.
+#
+# REQUIRES A JAVA RUNTIME (e.g. OpenJDK 17) for PharmCAT. Install it outside the
+# Python environment; PharmCAT ships as a Java application, not a Python wheel.
+#
+# Top-level dependencies only. Pin with uv:
+#   uv pip compile environments/pharmacogenomics/requirements.in -o environments/pharmacogenomics/requirements.lock
+pypgx
+aldy
+cyrius
+pysam
+biopython
+pandas
+numpy
+pyyaml

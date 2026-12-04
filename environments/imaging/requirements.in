@@ -1,0 +1,20 @@
+# imaging — DICOM + MONAI environment (SPEC v1.2 addendum §4.2).
+#
+# Carries the CUDA/MONAI stack for P6: DICOM processing, nnU-Net segmentation,
+# frozen CT encoders, PyRadiomics. Isolated from omics/pharmacogenomics because
+# the CUDA/MONAI pins conflict with scvi-tools and the Java toolchain.
+#
+# Top-level dependencies only. Pin with uv:
+#   uv pip compile environments/imaging/requirements.in -o environments/imaging/requirements.lock
+monai
+torch
+torchvision
+nnunetv2
+simpleitk
+pydicom
+pyradiomics
+scikit-image
+opencv-python
+pandas
+numpy
+pyyaml

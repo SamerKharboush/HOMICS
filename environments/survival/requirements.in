@@ -1,0 +1,17 @@
+# survival — multimodal survival modelling environment (addendum §4.2).
+#
+# Carries the CPU stack for P6 survival: Cox / elastic-net / RSF / DeepSurv plus
+# calibration and subgroup analysis. Small on purpose — no imaging or single-cell
+# pins.
+#
+# Top-level dependencies only. Pin with uv:
+#   uv pip compile environments/survival/requirements.in -o environments/survival/requirements.lock
+scikit-survival
+lifelines
+torch
+scikit-learn
+pandas
+numpy
+scipy
+matplotlib
+pyyaml

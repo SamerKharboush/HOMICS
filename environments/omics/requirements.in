@@ -1,0 +1,23 @@
+# omics — single-cell omics environment (SPEC v1.2 addendum §4.2).
+#
+# Carries the scvi-tools stack for P4: Scanpy QC, scVI/scANVI integration,
+# pseudobulk DE, pathway/TF activity. Kept separate from imaging (CUDA/MONAI)
+# and pharmacogenomics (Java/HTSlib) because their pins conflict.
+#
+# Top-level dependencies only. Pin with uv:
+#   uv pip compile environments/omics/requirements.in -o environments/omics/requirements.lock
+anndata
+scanpy
+scvi-tools
+torch
+decoupler
+gseapy
+celltypist
+infercnvpy
+pydeseq2
+scikit-learn
+pandas
+numpy
+pyarrow
+matplotlib
+pyyaml

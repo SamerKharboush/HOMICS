@@ -1,0 +1,19 @@
+# Model card TEMPLATE — copy to <model>-<version>.yaml and fill every placeholder.
+# Schema: SPEC v1.2 addendum §2.2. Validate with:
+#   hepato model-card validate experiments/model_cards/<model>-<version>.yaml
+# Rule: every metric row carries EITHER mlflow_run_id OR citation, never neither.
+# Replace every <...> placeholder. metrics is intentionally empty here.
+name: <model-name>
+version: <version>
+task: <survival|segmentation|calling|target_nomination|...>
+engine: P6  # PLACEHOLDER: one of P4 | P5 | P6
+cohort: <cohort_id>
+dataset_manifest: <path/to/frozen/manifest.yaml>
+dataset_checksum: <sha256-of-the-manifest>
+split_protocol: patient  # PLACEHOLDER: one of patient | site | cohort
+metrics: []
+calibration: null
+subgroups: []
+limitations: <known limitations of this model version>
+intended_use: <intended research / decision-support use>
+research_only_disclaimer: "Research and decision support only. Never diagnosis, prescribing or treatment selection."
