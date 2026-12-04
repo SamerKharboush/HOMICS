@@ -24,6 +24,7 @@ dependencies = [
     "pydeseq2>=0.5.4",
     "decoupler>=2.2.0",
     "gseapy>=1.3.2",
+    "sqlalchemy>=2.1.9",
 ]
 
 [project.scripts]
@@ -41,7 +42,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["packages/omicsops", "packages/targetops", "packages/modelcards"]
+packages = ["packages/omicsops", "packages/targetops", "packages/modelcards", "packages/evidencegraph"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
