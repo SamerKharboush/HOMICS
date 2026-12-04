@@ -1,0 +1,12 @@
+# P6 HCC risk evaluation DESIGN PARAMETERS (addendum §8.4).
+# Every value here is a configurable design parameter, NEVER a result.
+name: hcc-risk-eval
+version: "0.1"
+horizons_months: [12, 24, 36]      # time origin = index_date; death (OS) endpoint
+n_boot: 1000                          # patient-level bootstrap resamples for 95% CI
+min_subgroup_patients: 20             # below this -> "insufficient"
+min_subgroup_events: 5                # below this -> "insufficient"
+min_events_per_variable: 10           # below this -> penalised Cox
+default_penaliser: 0.1                # ridge penaliser when EPV < threshold
+penaliser_candidates: [0.01, 0.1, 1.0]  # inner-CV tuning grid
+bootstrap_alpha: 0.05                 # 95% CI

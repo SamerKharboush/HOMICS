@@ -1,0 +1,20 @@
+# I01–I05 imaging ladder (addendum §7, blueprint §4.4) as E-P6-MM sub-arms.
+# Names + feature-sets only; no model is trained from this file.
+name: hcc-imaging-ladder
+version: "0.1"
+arms:
+  - id: I01
+    name: clinical baseline
+    feature_sets: [clinical]
+  - id: I02
+    name: classical radiomics
+    feature_sets: [radiomics]
+  - id: I03
+    name: imaging deep-learning representation
+    feature_sets: [imaging_dl]
+  - id: I04
+    name: clinical + radiomics
+    feature_sets: [clinical, radiomics]
+  - id: I05
+    name: clinical + radiomics + deep learning
+    feature_sets: [clinical, radiomics, imaging_dl]

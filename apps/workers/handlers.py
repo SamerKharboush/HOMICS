@@ -174,3 +174,47 @@ def p4_handler(kind: str) -> Handler:
     if kind == "p4.validate.run":
         return _validate_run
     return _engine_not_available(kind)
+
+
+def _cohort_audit(ctx: JobContext) -> None:
+    """Real P6 handler: cohort availability audit (SPEC §2.1, addendum §1.2).
+
+    Reads the frozen ``cohort_manifest.csv`` named by ``params['manifest']`` and
+    runs :func:`riskops.manifest.audit_availability`. The audit counts are
+    checkpointed onto the job (never predeclared). A missing manifest fails the
+    job with ``missing_input_artifact``.
+    """
+    from riskops.manifest import audit_availability, load_manifest
+
+    params = ctx.params
+    manifest_path = params.get("manifest")
+    if not manifest_path:
+        raise ApiError(
+            "manifest path is required",
+            code="missing_input_artifact",
+            details={"param": "manifest"},
+            job_id=ctx.job_id,
+        )
+    _missing(ctx, {"manifest": manifest_path})
+
+    ctx.report_progress(25, "load_manifest")
+    manifest = load_manifest(manifest_path)
+
+    ctx.report_progress(60, "audit_availability")
+    audit = audit_availability(manifest)
+
+    ctx.report_progress(90, "checkpoint")
+    ctx.checkpoint({"stage": "audit", "audit": audit.model_dump()})
+    ctx.report_progress(100, "succeeded")
+    ctx.log(f"cohort audit {audit.summary()}")
+
+
+def p6_handler(kind: str) -> Handler:
+    """Return the handler for a P6 stage kind.
+
+    ``p6.cohort.audit`` has a clean callable (``riskops`` manifest audit) and is
+    wired for real; the DL/imaging/training stages remain ``engine_not_available``.
+    """
+    if kind == "p6.cohort.audit":
+        return _cohort_audit
+    return _engine_not_available(kind)

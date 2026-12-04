@@ -28,6 +28,9 @@ dependencies = [
     "fastapi>=0.165.0",
     "uvicorn>=0.54.0",
     "httpx>=0.29.0",
+    "lifelines>=0.30.3",
+    "pydicom>=3.0.2",
+    "scikit-survival>=0.28.0",
 ]
 
 [project.scripts]
@@ -52,6 +55,8 @@ packages = [
     "packages/evidencegraph",
     "packages/pharmacogenomics",
     "packages/pharmacovigilance",
+    "packages/imagingops",
+    "packages/riskops",
     "apps",
 ]
 

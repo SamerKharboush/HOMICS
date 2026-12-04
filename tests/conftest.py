@@ -75,3 +75,65 @@ def synthetic_info(tmp_path: Path) -> Path:
     with gzip.open(path, "wt", encoding="utf-8", newline="") as fh:
         df.to_csv(fh, sep="\t", index=False)
     return path
+
+
+def make_hcc_cohort(n: int = 90, seed: int = 7) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Synthetic HCC cohort: a SPEC §2.1 manifest + a matching feature table.
+
+    Fixed seed, no real data. Survival time is exponential with a hazard that
+    depends on a latent risk score, so a correctly-fit Cox model has signal.
+    ``feature_date`` is always <= ``index_date`` (no post-index inputs).
+    """
+    rng = np.random.default_rng(seed)
+    sites = ["SITE_A", "SITE_B", "SITE_C"]
+    patient_ids = [f"P{i:03d}" for i in range(n)]
+    site_of = {p: sites[i % 3] for i, p in enumerate(patient_ids)}
+
+    latent = rng.normal(size=n)
+    age = rng.normal(65, 10, size=n).clip(30, 90)
+    rna1 = latent + rng.normal(0, 0.5, size=n)
+    rna2 = -latent + rng.normal(0, 0.5, size=n)
+    # Higher latent -> higher hazard -> shorter survival.
+    scale = np.exp(-0.6 * latent)
+    time = rng.exponential(scale * 30.0) + 1.0
+    event = (rng.random(n) < 0.7).astype(int)
+
+    manifest_rows = []
+    feature_rows = []
+    for i, p in enumerate(patient_ids):
+        diag = "2018-01-01"
+        baseline = "2018-02-01"
+        index = "2018-03-01"
+        fdate = "2018-02-15"  # between baseline and index -> not post-index
+        manifest_rows.append({
+            "patient_id": p, "cohort_id": "SYNTH", "site_id": site_of[p],
+            "case_id": f"{p}_case", "image_available": True, "ct_available": True,
+            "mri_available": i % 2 == 0, "segmentation_available": i % 3 == 0,
+            "clinical_available": True, "transcriptomics_available": i % 4 != 0,
+            "diagnosis_date": diag, "baseline_image_date": baseline,
+            "index_date": index, "overall_survival_months": round(float(time[i]), 3),
+            "overall_survival_event": int(event[i]), "progression_time": None,
+            "progression_event": None, "etiology": "HBV", "stage": "B",
+            "grade": "G2", "age": round(float(age[i]), 1),
+            "sex": "M" if i % 2 == 0 else "F",
+        })
+        feature_rows.append({
+            "patient_id": p, "site_id": site_of[p], "feature_date": fdate,
+            "index_date": index, "overall_survival_months": round(float(time[i]), 3),
+            "overall_survival_event": int(event[i]),
+            "age": round(float(age[i]), 1), "rna_signature_1": round(float(rna1[i]), 4),
+            "rna_signature_2": round(float(rna2[i]), 4),
+        })
+    return pd.DataFrame(manifest_rows), pd.DataFrame(feature_rows)
+
+
+@pytest.fixture
+def hcc_synth(tmp_path: Path) -> dict:
+    """Paths to a synthetic manifest + feature table written under tmp_path."""
+    manifest, features = make_hcc_cohort()
+    manifest_path = tmp_path / "cohort_manifest.csv"
+    features_path = tmp_path / "features.csv"
+    manifest.to_csv(manifest_path, index=False)
+    features.to_csv(features_path, index=False)
+    return {"manifest": manifest_path, "features": features_path,
+            "manifest_df": manifest, "features_df": features}

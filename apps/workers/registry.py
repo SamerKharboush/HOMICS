@@ -56,7 +56,8 @@ P4_KINDS = (
     "p4.validate.run",
 )
 P5_KINDS = ("p5.call.run", "p5.nlp.run")
-P6_KINDS = ("p6.imaging.run", "p6.transcriptomics.run", "p6.models.train")
+P6_KINDS = ("p6.cohort.audit", "p6.imaging.run", "p6.transcriptomics.run",
+            "p6.models.train")
 
 
 def build_default_registry() -> HandlerRegistry:
@@ -65,11 +66,13 @@ def build_default_registry() -> HandlerRegistry:
     P4 stages that have a clean callable delegate to it; everything else is a
     structured ``engine_not_available`` handler.
     """
-    from apps.workers.handlers import p4_handler
+    from apps.workers.handlers import p4_handler, p6_handler
 
     reg = HandlerRegistry()
     for kind in P4_KINDS:
         reg.register(kind, p4_handler(kind))
-    for kind in (*P5_KINDS, *P6_KINDS):
+    for kind in P5_KINDS:
         reg.register(kind, _engine_not_available(kind))
+    for kind in P6_KINDS:
+        reg.register(kind, p6_handler(kind))
     return reg

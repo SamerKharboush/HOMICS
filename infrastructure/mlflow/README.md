@@ -9,6 +9,9 @@
 # --default-artifact-root ./mlruns`. The CLI defaults to `./mlruns`
 # (see omicsops.cli._mlflow_kwargs).
 #
+# The local `./mlruns` file store needs `MLFLOW_ALLOW_FILE_STORE=true` (MLflow's
+# file store is in maintenance mode); library code never sets this — callers/tests do.
+#
 # The bucket must exist before first use; create it once:
 #   mc alias set local http://localhost:9000 <MINIO_ROOT_USER> <MINIO_ROOT_PASSWORD>
 #   mc mb local/${MLFLOW_BUCKET}
