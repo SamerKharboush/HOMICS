@@ -1,5 +1,13 @@
-.codeatlas/
-.claude/settings.local.json
+/.claude/
+/.codeatlas/
+/.github/
+/.scratch/
+/blueprint.md
+/AGENTS.md
+/DATA_GOVERNANCE.md
+/GLOSSARY.md
+/THIRD_PARTY_NOTICES.md
+/docs/
 __pycache__/
 .venv/
 data/raw/

@@ -1,8 +1,13 @@
 # HepatoOmics Intelligence
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/SamerKharboush)
+
 Research-grade precision-oncology platform for hepatocellular carcinoma (HCC).
 Research and decision support only: outputs are not diagnosis, prescribing or
 treatment selection.
+
+Personal and non-commercial research use only. Commercial use requires separate
+written permission; see [LICENSE](LICENSE).
 
 ## Reproduce v0.1
 
@@ -15,8 +20,8 @@ uv run pytest -q
 uv run hepato pipeline run --config configs/scrna/pipeline.yaml
 ```
 
-Governance and spec: `docs/spec/SPEC-v1.2-addendum.md` (addendum to the frozen
-`docs/spec/SPEC.md`), `DATA_GOVERNANCE.md`, `THIRD_PARTY_NOTICES.md`.
+Full project specifications, governance documents and development notes are
+intentionally omitted from this source distribution.
 
 The pipeline chains tickets 01–12: catalog/checksums, cohort QC, scVI
 integration, annotation, patient-level pseudobulk, PyDESeq2 DE, decoupler +
