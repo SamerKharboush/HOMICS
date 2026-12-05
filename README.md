@@ -1,10 +1,15 @@
 # HepatoOmics Intelligence
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/SamerKharboush)
+[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Run%20Demo-Hugging%20Face%20Space-8b7cf8)](https://huggingface.co/spaces/SamerKharboush/hepatoomics-intelligence)
 
 **Research-grade precision-oncology platform for hepatocellular carcinoma (HCC).**
 Three scientific engines, one provenance-tracked evidence graph, one reproducible
 research workspace.
+
+**[Run the interactive demo](https://huggingface.co/spaces/SamerKharboush/hepatoomics-intelligence)** &mdash;
+drag-and-drop cohort audit, 12-step pipeline walkthrough, evidence-graph explorer
+and published-baseline charts. Runs in the browser, no install.
 
 > Research and decision support only. Outputs are not diagnosis, prescribing, or
 > treatment selection.
