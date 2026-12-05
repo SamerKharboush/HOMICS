@@ -47,8 +47,10 @@ report_app = typer.Typer(help="Research report", no_args_is_help=True)
 pipeline_app = typer.Typer(help="Full v0.1 pipeline", no_args_is_help=True)
 catalog_app = typer.Typer(help="Dataset catalog", no_args_is_help=True)
 model_card_app = typer.Typer(help="Model cards", no_args_is_help=True)
+db_app = typer.Typer(help="Database schema", no_args_is_help=True)
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(model_card_app, name="model-card")
+app.add_typer(db_app, name="db")
 app.add_typer(data_app, name="data")
 app.add_typer(cohort_app, name="cohort")
 app.add_typer(qc_app, name="qc")
@@ -92,6 +94,26 @@ def model_card_validate(path: Path):
         f"[green]{card.name} {card.version}[/green] engine={card.engine} "
         f"split={card.split_protocol} metrics={len(card.metrics)}"
     )
+
+
+@db_app.command("init")
+def db_init(
+    database_url: str = typer.Option(  # noqa: B008
+        None, "--database-url", help="DATABASE_URL; defaults to $DATABASE_URL or sqlite://"
+    ),
+):
+    """Create the jobs/audit + evidence-graph schema against DATABASE_URL.
+
+    Idempotent (create_all). This is the applied path; the reference DDL is
+    ``packages/evidencegraph/migrations/0001_initial.sql``.
+    """
+    import os
+
+    from apps.api.db import init_database
+
+    url = database_url or os.environ.get("DATABASE_URL", "sqlite://")
+    init_database(url)
+    console.print(f"[green]schema ready[/green] {url}")
 
 
 @data_app.command("download")

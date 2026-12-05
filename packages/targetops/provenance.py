@@ -16,12 +16,17 @@ def new_run_id() -> str:
 
 
 def update_run_manifest(step: str, run_id: str, **extra: object) -> Path:
-    """Append/upsert one step in the run manifest (gitignored outputs dir)."""
-    RUN_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    data = json.loads(RUN_MANIFEST.read_text(encoding="utf-8")) if RUN_MANIFEST.exists() else {}
+    """Append/upsert one step in the run manifest (gitignored outputs dir).
+
+    The path can be overridden with ``HEPATO_RUN_MANIFEST`` (used by tests to
+    keep runs out of ``outputs/``); the default is the repo manifest.
+    """
+    path = Path(os.environ.get("HEPATO_RUN_MANIFEST", RUN_MANIFEST))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     data[step] = {"run_id": run_id, **extra}
-    RUN_MANIFEST.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
-    return RUN_MANIFEST
+    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    return path
 
 
 def log_run(

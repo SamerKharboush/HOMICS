@@ -115,3 +115,70 @@ def test_requires_salt(monkeypatch):
     monkeypatch.delenv("HCC_DEID_SALT", raising=False)
     with pytest.raises(ValueError, match="salt"):
         deidentify(_synth_dcm(), "P1")
+
+
+def _synth_with_uids_and_sequence() -> Dataset:
+    from pydicom.dataset import Dataset as D
+    from pydicom.sequence import Sequence
+
+    meta = FileMetaDataset()
+    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    meta.MediaStorageSOPInstanceUID = "1.2.840.113619.2.1.1"
+    ds = Dataset()
+    ds.file_meta = meta
+    ds.PatientID = "12345"
+    ds.StudyInstanceUID = "1.2.840.113619.2.1.10"
+    ds.SeriesInstanceUID = "1.2.840.113619.2.1.20"
+    ds.SOPInstanceUID = "1.2.840.113619.2.1.30"
+    ds.FrameOfReferenceUID = "1.2.840.113619.2.1.40"
+    # A referenced SOP instance inside a sequence (e.g. a derived image).
+    item = D()
+    item.ReferencedSOPInstanceUID = "1.2.840.113619.2.1.30"
+    item.ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
+    ds.ReferencedImageSequence = Sequence([item])
+    return ds
+
+
+def test_referenced_sop_instance_uid_in_sequence_remapped_consistently():
+    ds = _synth_with_uids_and_sequence()
+    deidentify(ds, "P1", salt=SALT)
+    # The referenced UID equals the (new) SOPInstanceUID -> reference stays valid.
+    ref = ds.ReferencedImageSequence[0].ReferencedSOPInstanceUID
+    assert ref == ds.SOPInstanceUID
+    assert ref != "1.2.840.113619.2.1.30"
+
+
+def test_file_meta_uid_matches_sop_instance_uid():
+    ds = _synth_with_uids_and_sequence()
+    deidentify(ds, "P1", salt=SALT)
+    assert ds.file_meta.MediaStorageSOPInstanceUID == ds.SOPInstanceUID
+
+
+def test_uid_mapping_deterministic_and_study_consistent():
+    a = _synth_with_uids_and_sequence()
+    b = _synth_with_uids_and_sequence()
+    deidentify(a, "P1", salt=SALT)
+    deidentify(b, "P1", salt=SALT)
+    assert a.StudyInstanceUID == b.StudyInstanceUID
+    assert a.SeriesInstanceUID == b.SeriesInstanceUID
+    assert a.SOPInstanceUID == b.SOPInstanceUID
+    # A 2.25 UUID-derived root.
+    assert str(a.SOPInstanceUID).startswith("2.25.")
+
+
+def test_blank_and_remove_action_table():
+
+    ds = _synth_dcm()
+    ds.OtherPatientNames = "X"
+    ds.StationName = "Scanner-1"
+    ds.RequestingPhysician = "Dr Who"
+    audit = deidentify(ds, "P1", salt=SALT)
+    assert "OtherPatientNames" in audit.blanked_tags
+    assert ds.OtherPatientNames == ""
+    assert "StationName" in audit.blanked_tags
+    assert ds.StationName == ""
+    # remove action
+    assert "StudyDescription" in audit.removed_tags
+    assert "StudyDescription" not in ds
+    # blank leaves the tag present; remove deletes it.
+    assert "PatientName" not in ds

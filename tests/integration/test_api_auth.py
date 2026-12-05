@@ -48,28 +48,28 @@ def test_invalid_token_is_401(client):
 
 
 def test_viewer_post_forbidden(client):
-    r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
+    r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.qc.run"},
                     headers=_h(VIEWER))
     assert r.status_code == 403
     assert r.json()["error"]["code"] == "forbidden"
 
 
 def test_researcher_can_create_job_in_own_project(client):
-    r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
+    r = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.qc.run"},
                     headers={**_h(RESEARCHER), "Idempotency-Key": "r1"})
     assert r.status_code == 201
 
 
 def test_cross_project_job_is_404(client):
     # Researcher (p1) submits a job in p1, outsider (p2) must get 404 (J7).
-    created = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
+    created = client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.qc.run"},
                           headers={**_h(RESEARCHER), "Idempotency-Key": "r2"}).json()
     r = client.get(f"/api/v1/jobs/{created['id']}", headers=_h(OUTSIDER))
     assert r.status_code == 404
 
 
 def test_cross_project_create_is_404(client):
-    r = client.post("/api/v1/jobs", json={"project_id": "p2", "kind": "p4.rank.run"},
+    r = client.post("/api/v1/jobs", json={"project_id": "p2", "kind": "p4.qc.run"},
                     headers=_h(RESEARCHER))
     assert r.status_code == 404
 

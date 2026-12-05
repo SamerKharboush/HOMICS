@@ -79,6 +79,9 @@ def list_datasets(
     limit: int | None = Query(default=None),
     settings: Settings = Depends(get_settings),
 ) -> dict:
+    # No per-project dataset registry exists yet; this is intentionally empty and
+    # therefore leaks no project-owned data. When datasets become project-owned,
+    # scope this to principal.projects like /jobs.
     limit = clamp_limit(limit, settings.list_page_default, settings.list_page_max)
     return {"items": [], "next_cursor": None}
 
@@ -94,6 +97,9 @@ def list_evidence(
     principal: Principal = Depends(authenticate),
     settings: Settings = Depends(get_settings),
 ) -> dict:
+    # GLOBAL resource: the evidence graph is a shared, cross-project knowledge
+    # layer (addendum §8.6), not project-owned data, so it is not scoped by
+    # project. Every authenticated principal may read it.
     limit = clamp_limit(limit, settings.list_page_default, settings.list_page_max)
     graph = _graph(settings)
     data = graph.to_json()
@@ -133,6 +139,9 @@ def list_model_cards(
     principal: Principal = Depends(authenticate),
     settings: Settings = Depends(get_settings),
 ) -> dict:
+    # GLOBAL resource: model cards are read from the repo
+    # (experiments/model_cards/), are not project-owned, and are shared across
+    # projects, so they are intentionally not project-scoped.
     limit = clamp_limit(limit, settings.list_page_default, settings.list_page_max)
     cards = _load_cards(settings)
     offset = _offset(cursor)

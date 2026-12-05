@@ -18,6 +18,7 @@ import threading
 import uuid
 from datetime import UTC, datetime
 
+from evidencegraph.store import normalise_database_url
 from sqlalchemy import (
     JSON,
     Column,
@@ -113,11 +114,26 @@ def make_engine(database_url: str) -> Engine:
             connect_args={"check_same_thread": False},
             poolclass=StaticPool,
         )
-    return create_engine(database_url, future=True)
+    return create_engine(normalise_database_url(database_url), future=True)
 
 
 def create_schema(engine: Engine) -> None:
     metadata.create_all(engine)
+
+
+def init_database(database_url: str) -> None:
+    """Create the jobs/audit schema and the evidence-graph schema (idempotent).
+
+    Applied path for ``hepato db init`` and the compose ``migrate`` service. Uses
+    the same ``create_all`` the stores run for sqlite/tests, so it is safe to run
+    repeatedly. ``0001_initial.sql`` is the reference DDL; this is the applied
+    path (infrastructure/deploy/README.md).
+    """
+    from evidencegraph.store import create_schema as create_graph_schema
+
+    engine = make_engine(database_url)
+    create_schema(engine)
+    create_graph_schema(engine)
 
 
 class JobStore:
@@ -184,12 +200,21 @@ class JobStore:
         return dict(row)
 
     def list_jobs(
-        self, project_id: str | None, cursor: str | None, limit: int
+        self, project_ids: str | list[str] | None, cursor: str | None, limit: int
     ) -> tuple[list[dict], str | None]:
+        """List jobs, optionally scoped to one or more projects.
+
+        ``project_ids`` is a single project id, a list of project ids, or ``None``
+        for every project (admin only — the router never passes ``None`` to a
+        non-admin). A non-admin principal is always scoped to its own projects so
+        one project's jobs never leak to another (addendum §5.4, J7).
+        """
         with self._lock, self.engine.connect() as conn:
             stmt = select(JOBS).order_by(JOBS.c.created_at, JOBS.c.id)
-            if project_id is not None:
-                stmt = stmt.where(JOBS.c.project_id == project_id)
+            if isinstance(project_ids, str):
+                stmt = stmt.where(JOBS.c.project_id == project_ids)
+            elif project_ids is not None:
+                stmt = stmt.where(JOBS.c.project_id.in_(list(project_ids)))
             rows = [dict(r) for r in conn.execute(stmt).mappings().all()]
         return _paginate(rows, cursor, limit, key=lambda r: r["id"])
 

@@ -38,3 +38,13 @@ Set `HEPATO_ENV=production`. The API then refuses to start unless:
 - `DATABASE_URL` is a non-sqlite database.
 
 Secrets live in environment variables only; never commit a real `.env`.
+
+## Database schema
+
+`packages/evidencegraph/migrations/0001_initial.sql` is the **reference DDL**
+(jobs/audit tables plus the evidence-graph `entities`/`edges`/`provenance`
+tables). The **applied path** is `hepato db init` (equivalently the compose
+one-shot `migrate` service), which creates both schemas against `DATABASE_URL`
+idempotently via the stores' `create_all`. The API and worker services wait for
+`migrate` to complete (`condition: service_completed_successfully`) before they
+start, so the schema exists before the first request.

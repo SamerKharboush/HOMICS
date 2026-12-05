@@ -32,6 +32,7 @@ dependencies = [
     "pydicom>=3.0.2",
     "scikit-survival>=0.28.0",
     "celery[redis]>=5.6.3",
+    "psycopg[binary]>=3.3.9",
 ]
 
 [project.scripts]

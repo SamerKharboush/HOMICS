@@ -52,6 +52,10 @@ def _env(tmp: Path) -> dict:
              "control_folder": str(broker / "control")}
         ),
         MLFLOW_DISABLE_AGENT_HINT="1",
+        # Module-scoped fixture: set isolation explicitly (autouse function-scoped
+        # fixture has not run yet, so dict(os.environ) would miss these).
+        MLFLOW_TRACKING_URI=str(tmp / "mlruns"),
+        HEPATO_RUN_MANIFEST=str(tmp / "run_manifest.json"),
     )
     return env
 

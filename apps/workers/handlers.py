@@ -29,11 +29,17 @@ result.
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
 from apps.api.errors import ApiError
 from apps.workers.context import JobContext
 from apps.workers.registry import Handler
+
+
+def _tracking_uri() -> str:
+    """MLflow tracking URI from the environment (default ./mlruns, as the CLI)."""
+    return os.environ.get("MLFLOW_TRACKING_URI", "./mlruns")
 
 
 def _fingerprint(paths: list[str]) -> str:
@@ -92,7 +98,7 @@ def _missing(ctx: JobContext, required: dict[str, str]) -> None:
 def _rank_run(ctx: JobContext) -> None:
     """Real P4 handler: evidence-tiered target ranking (mirrors ``rank_run``)."""
     import pandas as pd
-    from targetops.provenance import new_run_id
+    from targetops.provenance import log_run, new_run_id
     from targetops.ranking import rank as rk
 
     params = ctx.params
@@ -135,6 +141,13 @@ def _rank_run(ctx: JobContext) -> None:
     ctx.report_progress(80, "write_candidates")
     out, graph_out = rk.write_candidates(cand, graph, cfg)
     tiers = cand["tier"].value_counts().to_dict() if not cand.empty else {}
+    mlflow_run_id = log_run(
+        "11 target ranking",
+        {"config": config},
+        {"candidates": len(cand), **{f"tier_{k}": v for k, v in tiers.items()}},
+        [out, graph_out],
+        tracking_uri=_tracking_uri(),
+    )
     ctx.checkpoint({
         "stage": "rank",
         "candidates": len(cand),
@@ -142,6 +155,7 @@ def _rank_run(ctx: JobContext) -> None:
         "output": str(out),
         "graph_output": str(graph_out),
         "input_fingerprint": fingerprint,
+        "mlflow_run_id": mlflow_run_id,
     })
     ctx.report_progress(100, "succeeded")
     ctx.log(f"candidates={len(cand)} tiers={tiers} -> {out}")
@@ -150,7 +164,7 @@ def _rank_run(ctx: JobContext) -> None:
 def _validate_run(ctx: JobContext) -> None:
     """Real P4 handler: independent validation (mirrors ``validate_run``)."""
     import pandas as pd
-    from targetops.provenance import new_run_id
+    from targetops.provenance import log_run, new_run_id
     from targetops.ranking import rank as rk
     from targetops.ranking import validate as va
 
@@ -193,6 +207,13 @@ def _validate_run(ctx: JobContext) -> None:
     )
     va.fill_replicate_in(discovery, results).to_csv(discovery_path, index=False)
 
+    mlflow_run_id = log_run(
+        "12 independent validation",
+        {"cohort": "GSE326201"},
+        {f"validation_{k}": v for k, v in stats.items()},
+        [val_out],
+        tracking_uri=_tracking_uri(),
+    )
     ctx.checkpoint({
         "stage": "validate",
         "stats": stats,
@@ -200,6 +221,7 @@ def _validate_run(ctx: JobContext) -> None:
         "candidates_output": candidates_path,
         "discovery_output": discovery_path,
         "input_fingerprint": fingerprint,
+        "mlflow_run_id": mlflow_run_id,
     })
     ctx.report_progress(100, "succeeded")
     ctx.log(f"validation {stats} -> {val_out}")

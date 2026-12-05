@@ -107,7 +107,13 @@ def list_jobs(
     limit = clamp_limit(limit, settings.list_page_default, settings.list_page_max)
     if project_id is not None:
         require_project_access(project_id, principal)
-    items, next_cursor = store.list_jobs(project_id, cursor, limit)
+        items, next_cursor = store.list_jobs(project_id, cursor, limit)
+    else:
+        # No project filter: never return every project's jobs to a non-admin
+        # (cross-project leak, addendum §5.4). Admin may see all; everyone else
+        # is scoped to the projects the token can access (J7).
+        scope = None if principal.role == "admin" else sorted(principal.projects)
+        items, next_cursor = store.list_jobs(scope, cursor, limit)
     # Strip to the fields the contract exposes.
     return {"items": [_public_job(j) for j in items], "next_cursor": next_cursor}
 

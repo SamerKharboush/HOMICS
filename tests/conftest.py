@@ -12,6 +12,52 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+_PROTECTED_DIRS = ("outputs", "data", "mlruns")
+
+
+def _snapshot_protected() -> dict[str, tuple[int, int]]:
+    """(size, mtime_ns) of every file under the real-data and tracking dirs."""
+    snap: dict[str, tuple[int, int]] = {}
+    for name in _PROTECTED_DIRS:
+        root = REPO_ROOT / name
+        if not root.is_dir():
+            continue
+        for path in root.rglob("*"):
+            if path.is_file():
+                st = path.stat()
+                snap[str(path.relative_to(REPO_ROOT))] = (st.st_size, st.st_mtime_ns)
+    return snap
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _guard_protected_dirs():
+    """Fail the session if any test created, changed or deleted a file under
+    outputs/, data/ or mlruns/ — tests must only read real artifacts."""
+    before = _snapshot_protected()
+    yield
+    after = _snapshot_protected()
+    changed = sorted(
+        k for k in before.keys() | after.keys() if before.get(k) != after.get(k)
+    )
+    if changed:
+        pytest.fail(
+            "tests modified protected real-data paths: " + ", ".join(changed[:20]),
+            pytrace=False,
+        )
+
+
+@pytest.fixture(autouse=True)
+def _isolate_mlflow(tmp_path, monkeypatch):
+    """Keep MLflow runs and the run manifest out of the repo during tests.
+
+    Handlers log to MLflow (item 4); without this, tests would write ``./mlruns``
+    and ``outputs/.../run_manifest.json``. Subprocess (e2e) tests inherit these
+    via ``dict(os.environ)``.
+    """
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", str(tmp_path / "mlruns"))
+    monkeypatch.setenv("HEPATO_RUN_MANIFEST", str(tmp_path / "run_manifest.json"))
+
+
 @pytest.fixture
 def tiny_anndata() -> ad.AnnData:
     """A minimal valid AnnData: 3 cells x 4 genes, raw counts."""

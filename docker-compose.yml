@@ -40,13 +40,31 @@ services:
       timeout: 5s
       retries: 5
 
+  # One-shot: create the MLflow artifact bucket idempotently (mc mb
+  # --ignore-existing) once MinIO is healthy. mlflow waits for this to complete.
+  minio-init:
+    image: minio/mc:RELEASE.2024-11-21T17-21-54Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MLFLOW_BUCKET: ${MLFLOW_BUCKET}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        && mc mb --ignore-existing "local/$$MLFLOW_BUCKET"
+    restart: "no"
+
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.19.0
     depends_on:
       postgres:
         condition: service_healthy
-      minio:
-        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     command: >
       mlflow server
       --backend-store-uri postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -59,6 +77,20 @@ services:
     ports:
       - "${MLFLOW_PORT}:5000"
 
+  # One-shot: apply the jobs/audit + evidence-graph schema (hepato db init)
+  # against DATABASE_URL. api and worker wait for it to complete successfully.
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    command: ["hepato", "db", "init"]
+    restart: "no"
+
   api:
     build:
       context: .
@@ -68,9 +100,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      HEPATO_EXECUTOR: celery
       MLFLOW_TRACKING_URI: http://mlflow:5000
       HEPATO_ENV: ${HEPATO_ENV}
       AUTH_TOKENS: ${AUTH_TOKENS}
@@ -106,9 +142,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
       MLFLOW_TRACKING_URI: http://mlflow:5000
 
 volumes:

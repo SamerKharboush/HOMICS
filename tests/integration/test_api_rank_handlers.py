@@ -134,6 +134,9 @@ def test_rank_handler_succeeds(client, tmp_path):
     assert cp["stage"] == "rank"
     assert cp["candidates"] == 3
     assert cp["output"] == str(tmp_path / "target_candidates.csv")
+    # Item 4: the API-run job logs to MLflow and records the run id.
+    assert cp["mlflow_run_id"]
+    assert (tmp_path / "mlruns").exists()
 
 
 def test_rank_handler_missing_artifact(client, tmp_path):
@@ -203,6 +206,7 @@ def test_validate_handler_succeeds(client, tmp_path):
     cp = job["checkpoint"]
     assert cp["stage"] == "validate"
     assert cp["stats"]["tested"] >= 1
+    assert cp["mlflow_run_id"]
 
 
 def test_validate_handler_missing_artifact(client, tmp_path):

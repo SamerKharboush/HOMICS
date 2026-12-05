@@ -7,8 +7,9 @@ tags). Marked ``data`` (excluded by default). After ``deidentify``:
 - no private (odd-group) tags remain,
 - Study/Series/Acquisition dates are shifted by the same per-patient offset.
 
-A broader PS3.15 Basic Profile subset check documents identifying tags the de-id
-does NOT yet handle; that gap is captured by a strict ``xfail`` naming the tags.
+A broader PS3.15 Basic Profile subset check verifies the additional identifying
+tags (PatientAddress, InstitutionAddress, ... ) are removed and that instance
+UIDs are replaced with deterministic salted UIDs.
 """
 from __future__ import annotations
 
@@ -104,14 +105,8 @@ def test_dates_shifted_consistently_per_patient():
     assert a1.offset_days == _offset_days(_secret_salt(SALT), "LONGITUDINAL-9")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="GAP: imagingops.deid does not replace Study/Series/SOP Instance UIDs, "
-           "which PS3.15 Basic Profile requires (UIDs can embed institution roots "
-           "and timestamps).",
-)
 def test_ps3_15_uids_replaced():
-    """xfail gap: instance UIDs survive de-identification unchanged."""
+    """Study/Series/SOP Instance UIDs are replaced with deterministic salted UIDs."""
     ds = _read(MR_SIEMENS)
     before = {k: str(ds.get(k)) for k in
               ("StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID") if k in ds}
@@ -121,17 +116,26 @@ def test_ps3_15_uids_replaced():
     assert kept == [], f"instance UIDs not replaced: {kept}"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="GAP: imagingops.deid does not remove these PS3.15 Basic Profile "
-           "identifying tags (PatientAddress, InstitutionAddress, OperatorsName, "
-           "StudyID, DeviceSerialNumber, StudyDescription, SeriesDescription); "
-           "they survive de-identification on real files.",
-)
 def test_ps3_15_basic_profile_subset_handled():
-    """xfail gap: PS3.15 identifying tags beyond the §5.1 subset remain."""
+    """PS3.15 identifying tags beyond the §5.1 subset are removed."""
     ds = _read(MR_SIEMENS)
     deidentify(ds, patient_id="PATIENT-3", salt=SALT)
     remaining = [name for name, tag in PS3_15_UNHANDLED.items() if tag in ds]
-    # This assertion fails today (the tags remain) -> strict xfail documents the gap.
     assert remaining == [], f"unhandled PS3.15 identifying tags survived: {remaining}"
+
+
+def test_uid_consistency_across_two_files_same_study():
+    """Two reads of the same study map to identical new UIDs (deterministic)."""
+    a = _read(MR_SIEMENS)
+    b = _read(MR_SIEMENS)
+    deidentify(a, patient_id="PATIENT-9", salt=SALT)
+    deidentify(b, patient_id="PATIENT-9", salt=SALT)
+    for key in ("StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID"):
+        assert str(a[key]) == str(b[key]), f"{key} not consistent across the study"
+
+
+def test_file_meta_sop_instance_uid_matches():
+    """file_meta.MediaStorageSOPInstanceUID tracks the new SOPInstanceUID."""
+    ds = _read(MR_SIEMENS)
+    deidentify(ds, patient_id="PATIENT-4", salt=SALT)
+    assert ds.file_meta.MediaStorageSOPInstanceUID == ds.SOPInstanceUID

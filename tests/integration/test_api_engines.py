@@ -125,7 +125,7 @@ def test_evidence_namespace_filter(client):
 
 def test_audit_trail_written(client):
     # A job submit is a write -> must append an audit record.
-    client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.rank.run"},
+    client.post("/api/v1/jobs", json={"project_id": "p1", "kind": "p4.qc.run"},
                 headers={**_h(), "Idempotency-Key": "audit-1"})
     r = client.get("/api/v1/audits", headers=_h()).json()
     actions = [a["action"] for a in r["items"]]

@@ -43,6 +43,21 @@ from evidencegraph.schema import (
 SCHEMA_VERSION = "1.0"
 SPEC_REF = "docs/spec/SPEC.md §6"
 
+
+def normalise_database_url(url: str) -> str:
+    """Map a bare ``postgresql://`` URL to the psycopg (v3) dialect.
+
+    SQLAlchemy's ``postgresql://`` defaults to psycopg2, which is not installed;
+    the platform ships ``psycopg[binary]`` (v3). Rewriting the scheme to
+    ``postgresql+psycopg://`` selects that driver. Idempotent: an already
+    dialect-qualified URL is returned unchanged. Single source of truth used by
+    both the API's ``make_engine`` and this store's engine creation.
+    """
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 metadata = MetaData()
 
 entities = Table(
@@ -104,7 +119,7 @@ class EvidenceGraph:
         self.engine = (
             engine_or_url
             if isinstance(engine_or_url, Engine)
-            else create_engine(engine_or_url)
+            else create_engine(normalise_database_url(engine_or_url))
         )
         create_schema(self.engine)
 
