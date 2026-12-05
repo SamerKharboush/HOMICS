@@ -63,10 +63,12 @@ packages = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not network and not data'"
+addopts = "-m 'not network and not data and not e2e and not stress'"
 markers = [
     "network: tests that require external network access",
     "data: tests that require real downloaded data",
+    "e2e: end-to-end tests that spawn real API/worker subprocesses",
+    "stress: load/concurrency stress tests",
 ]
 
 [tool.ruff]

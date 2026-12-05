@@ -24,6 +24,26 @@ async function proxy(
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
   const { path } = await params;
+  // Reject path traversal and encoded separators in any segment (after Next
+  // decodes the catch-all). A segment that decodes to "."/".." or contains a
+  // slash/backslash could escape the allow-listed prefix once the upstream URL
+  // is resolved.
+  for (const seg of path) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(seg);
+    } catch {
+      return notFound();
+    }
+    if (
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\")
+    ) {
+      return notFound();
+    }
+  }
   const target = "/" + path.join("/");
   if (!FORWARDED.some((p) => target.startsWith(p))) return notFound();
 
@@ -32,7 +52,12 @@ async function proxy(
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   if (hasBody) headers.set("content-type", "application/json");
 
-  const upstream = await fetch(`${API_BASE}${target}${new URL(req.url).search}`, {
+  // Resolve against the API base and re-check the final pathname, so even a
+  // traversal that slipped past the segment guard cannot leave the allow-list.
+  const url = new URL(`${target}${new URL(req.url).search}`, API_BASE);
+  if (!FORWARDED.some((p) => url.pathname.startsWith(p))) return notFound();
+
+  const upstream = await fetch(url.toString(), {
     method: req.method,
     headers,
     body: hasBody ? await req.text() : undefined,

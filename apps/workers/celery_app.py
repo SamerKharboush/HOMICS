@@ -8,6 +8,7 @@ same ``Settings`` as the API, so the worker and API see the same jobs.
 """
 from __future__ import annotations
 
+import json
 import os
 
 # Registered task name; the API-side executor and this worker must agree on it.
@@ -22,6 +23,17 @@ def _broker_url() -> str:
     )
 
 
+def _broker_transport_options() -> dict:
+    """Kombu transport options from ``CELERY_BROKER_TRANSPORT_OPTIONS`` (JSON).
+
+    The filesystem broker (``CELERY_BROKER_URL=filesystem://``) needs
+    ``data_folder_in``/``data_folder_out``; they are supplied here so a real
+    worker and the API-side executor can share a tmp broker without Redis.
+    """
+    raw = os.environ.get("CELERY_BROKER_TRANSPORT_OPTIONS")
+    return json.loads(raw) if raw else {}
+
+
 def make_celery_app(broker_url: str):
     try:
         from celery import Celery
@@ -30,8 +42,14 @@ def make_celery_app(broker_url: str):
             "Celery is not installed; install celery[redis] to use the Celery executor"
         ) from exc
 
-    app = Celery("hepato", broker=broker_url, backend=broker_url)
+    # The filesystem broker is a transport, not a result backend; using it as
+    # the backend makes Celery try to import a ``filesystem`` backend module.
+    backend = None if broker_url.startswith("filesystem") else broker_url
+    app = Celery("hepato", broker=broker_url, backend=backend)
     app.conf.update(task_serializer="json", result_serializer="json", accept_content=["json"])
+    options = _broker_transport_options()
+    if options:
+        app.conf.broker_transport_options = options
     return app
 
 

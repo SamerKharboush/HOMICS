@@ -25,6 +25,37 @@ def require_idempotency_key(idempotency_key: str | None) -> None:
         )
 
 
+# Params are echoed back in the job JSON; a pathologically deep structure would
+# overflow the JSON serializer (HTTP 500). Reject it as a client error instead.
+MAX_PARAM_DEPTH = 100
+
+
+def _param_depth(value: object) -> int:
+    """Iterative max nesting depth of dict/list containers (never recurses)."""
+    max_depth = 0
+    stack: list[tuple[object, int]] = [(value, 1)]
+    while stack:
+        node, depth = stack.pop()
+        if isinstance(node, dict):
+            max_depth = max(max_depth, depth)
+            stack.extend((v, depth + 1) for v in node.values())
+        elif isinstance(node, list):
+            max_depth = max(max_depth, depth)
+            stack.extend((v, depth + 1) for v in node)
+    return max_depth
+
+
+def require_shallow_params(params: object) -> None:
+    if _param_depth(params) > MAX_PARAM_DEPTH:
+        from apps.api.errors import ApiError
+
+        raise ApiError(
+            f"params nesting exceeds {MAX_PARAM_DEPTH} levels",
+            code="params_too_deep",
+            status_code=422,
+        )
+
+
 def _research_header(response: Response) -> None:
     response.headers["X-Research-Use-Only"] = "true"
 
@@ -55,6 +86,7 @@ def create_job(
         raise ApiError("kind is required", code="validation_error", status_code=422)
     require_idempotency_key(idempotency_key)
     params = body.get("params") or {}
+    require_shallow_params(params)
     job = store.create_job(project_id, kind, params, idempotency_key=idempotency_key)
     store.append_audit(principal.sub, principal.role, project_id, "job", "submit",
                        resource_id=job["id"], details={"kind": kind})
